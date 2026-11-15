@@ -1,0 +1,16 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+*.local
+*.log
+/.runtime/
+/.workbuddy/
+
+# 插件源码随主仓库上传用于测试；本地环境、凭据与缓存不入库
+/plugins/*/venv*/
+/plugins/*/__pycache__/
+/plugins/*/*.pyc
+/plugins/*/config.ini
+/plugins/*/.git/
+/plugins/*/.vscode/

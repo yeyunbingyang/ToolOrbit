@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Workbench · Prototype</title>
+<style>
+:root{
+ --bg:#071116;--panel:rgba(8,18,23,.78);--panel2:rgba(15,29,35,.78);
+ --line:rgba(180,220,225,.12);--text:#edf5f5;--muted:#91a6aa;
+ --accent:#46d6ad;--accent2:#6d91ff;--warn:#f5bd57;--danger:#ff737d;
+ --shadow:0 20px 70px rgba(0,0,0,.38);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:
+ radial-gradient(ellipse at 78% 10%,rgba(14,112,116,.30),transparent 35%),
+ radial-gradient(ellipse at 8% 88%,rgba(45,76,93,.42),transparent 38%),
+ linear-gradient(135deg,#101d23 0%,#071116 55%,#0c2024 100%);
+ color:var(--text);font:14px/1.45 Inter,"Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh;max-width:1680px;margin:auto;padding:18px;gap:14px}
+.sidebar,.topbar,.panel,.stat,.app-card,.folder-card,.process-card{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(18px);box-shadow:var(--shadow)}
+.sidebar{border-radius:22px;padding:20px 14px;display:flex;flex-direction:column;min-height:calc(100vh - 36px)}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 9px 26px}
+.brand-mark{width:35px;height:35px;border-radius:12px;background:linear-gradient(135deg,#57e2b7,#648aff);display:grid;place-items:center;color:#061317;font-weight:900;font-size:18px;box-shadow:0 0 28px #42d5ae33}
+.brand-name{font-size:14px;font-weight:800;letter-spacing:.12em}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.12em;margin-top:2px}
+.nav-label{font-size:10px;color:#647a80;letter-spacing:.16em;padding:13px 12px 8px;text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:5px}
+.nav button{border:1px solid transparent;background:transparent;color:#a9b9bc;text-align:left;padding:11px 12px;border-radius:12px;display:flex;align-items:center;gap:12px;transition:.18s}
+.nav button:hover{background:#ffffff0b;color:#fff}
+.nav button.active{background:linear-gradient(100deg,#7663d82b,#4ed5b40d);border-color:#8c7cff3b;color:#fff;box-shadow:inset 3px 0 #9b8cff}
+.nav .ico{width:20px;text-align:center;font-size:17px}
+.sidebar-bottom{margin-top:auto;padding:14px 9px 2px;color:var(--muted);font-size:11px}
+.core{min-width:0;display:flex;flex-direction:column;gap:14px}
+.topbar{height:68px;border-radius:18px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.crumb{color:var(--muted);font-size:12px}.crumb strong{color:var(--text);font-size:14px;margin-left:7px}
+.top-actions{display:flex;align-items:center;gap:10px}
+.search{width:min(320px,32vw);position:relative}
+.search input{width:100%;padding:10px 38px 10px 37px;border:1px solid var(--line);border-radius:12px;background:#ffffff09;color:var(--text);outline:none}
+.search input:focus{border-color:#56d7b588;box-shadow:0 0 0 3px #56d7b51c}
+.search .mag{position:absolute;left:12px;top:8px;color:var(--muted);font-size:17px}
+.kbd{position:absolute;right:9px;top:8px;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:#82979b;font-size:10px}
+.icon-btn,.primary-btn,.soft-btn{border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:#ffffff0b;color:var(--text)}
+.icon-btn:hover,.soft-btn:hover{background:#ffffff16}
+.primary-btn{background:linear-gradient(135deg,#48d6ad,#3dbb9f);border:0;color:#052019;font-weight:800;box-shadow:0 8px 25px #41d5ac22}
+.primary-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.profile{display:flex;align-items:center;gap:9px;padding-left:5px}
+.avatar{width:33px;height:33px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#6b8fff,#46d7b0);color:#071417;font-weight:800}
+.profile small{display:block;color:var(--muted);font-size:10px}
+.content{display:flex;flex-direction:column;gap:17px;padding:6px 2px 24px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:13px 8px 4px}
+.eyebrow{font-size:10px;color:var(--accent);letter-spacing:.18em;text-transform:uppercase;font-weight:800}
+h1{font-size:30px;letter-spacing:-.04em;margin:5px 0 4px}
+.sub{color:var(--muted);font-size:12px}
+.hero-right{display:flex;gap:8px;align-items:center}
+.pill{border:1px solid var(--line);background:#ffffff08;border-radius:999px;padding:7px 11px;color:#b8c9cb;font-size:11px}
+.pill.online{color:var(--accent);border-color:#46d6ad45;background:#46d6ad10}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{border-radius:16px;padding:15px 16px;display:flex;align-items:center;justify-content:space-between;min-height:88px}
+.stat .label{font-size:11px;color:var(--muted)}.stat .num{font-size:25px;font-weight:800;margin-top:3px;letter-spacing:-.04em}
+.stat-icon{width:39px;height:39px;border-radius:13px;background:#ffffff0b;display:grid;place-items:center;font-size:18px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 11px;gap:12px}
+.section-title{font-size:15px;font-weight:800;display:flex;align-items:center;gap:9px}
+.section-title .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.section-tools{display:flex;align-items:center;gap:7px}
+.filter{border:1px solid var(--line);background:#ffffff08;color:#9db0b3;border-radius:999px;padding:6px 11px;font-size:11px}
+.filter.active{background:#46d6ad19;color:var(--accent);border-color:#46d6ad50}
+.app-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.app-card{border-radius:17px;padding:15px;min-height:151px;display:flex;flex-direction:column;transition:.2s;position:relative;overflow:hidden}
+.app-card:hover{transform:translateY(-3px);border-color:#5bd7b755;background:#12272be8}
+.app-top{display:flex;align-items:center;justify-content:space-between}
+.app-icon{width:43px;height:43px;border-radius:13px;background:#ffffff0c;display:grid;place-items:center;font-size:22px;border:1px solid #ffffff0c}
+.fav{border:0;background:transparent;color:#62777c;font-size:18px;padding:2px}
+.fav.on{color:#f3c45b}
+.app-name{font-weight:800;margin-top:12px;font-size:13px}
+.app-desc{font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:12px}
+.tag{font-size:9px;color:#6edab9;background:#46d6ad16;border:1px solid #46d6ad20;padding:3px 7px;border-radius:999px}
+.app-footer{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.status{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.status:before{content:"";width:6px;height:6px;border-radius:50%;background:#64777c}
+.status.running{color:var(--accent)}.status.running:before{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.launch{font-size:10px;border:1px solid #46d6ad44;background:#46d6ad13;color:var(--accent);border-radius:8px;padding:5px 9px}
+.launch.stop{border-color:#ff737d44;background:#ff737d12;color:#ff8a91}
+.lower-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
+.panel{border-radius:17px;padding:16px;min-width:0}
+.panel-title{font-weight:800;font-size:13px}.panel-sub{color:var(--muted);font-size:10px;margin-top:3px}
+.process-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.process-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #ffffff0a;border-radius:11px;background:#ffffff05}
+.proc-icon{width:31px;height:31px;border-radius:9px;background:#ffffff0b;display:grid;place-items:center}
+.proc-main{min-width:0;flex:1}.proc-name{font-size:11px;font-weight:700}.proc-meta{font-size:9px;color:var(--muted);margin-top:2px}
+.proc-time{font-size:10px;color:#a9b9bc;margin-right:5px}
+.folder-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.folder-card{box-shadow:none;border-radius:12px;padding:11px;display:flex;gap:9px;align-items:center;text-align:left;color:var(--text);cursor:pointer}
+.folder-card:hover{border-color:#6c91ff66;background:#ffffff0c}
+.folder-ico{width:30px;height:30px;border-radius:9px;background:#6d91ff19;display:grid;place-items:center;color:#8eacff}
+.folder-name{font-size:10px;font-weight:700}.folder-path{font-size:9px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:12px;grid-column:1/-1}
+.view{display:none}.view.active{display:block}
+.page-title{font-size:25px;margin:7px 0 4px}.page-desc{color:var(--muted);font-size:12px;margin-bottom:18px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input,.toolbar select{border:1px solid var(--line);background:#0b1b20;color:var(--text);padding:9px 11px;border-radius:10px;outline:none}
+.resource-table{width:100%;border-collapse:collapse;font-size:11px}
+.resource-table th{text-align:left;color:var(--muted);font-weight:600;padding:11px;border-bottom:1px solid var(--line)}
+.resource-table td{padding:12px 11px;border-bottom:1px solid #ffffff0b}
+.resource-table tr:hover td{background:#ffffff06}
+.badge{font-size:9px;padding:4px 7px;border-radius:99px;background:#46d6ad16;color:var(--accent)}
+.muted{color:var(--muted)}
+.modal-backdrop{display:none;position:fixed;inset:0;background:#02080bd9;backdrop-filter:blur(8px);z-index:20;align-items:center;justify-content:center;padding:20px}
+.modal-backdrop.open{display:flex}
+.modal{width:min(480px,100%);background:#102127;border:1px solid #ffffff20;border-radius:20px;padding:22px;box-shadow:0 25px 90px #0009}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}
+.modal h2{font-size:18px;margin:0}
+.close{background:transparent;border:0;color:#a9b9bc;font-size:22px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
+.field label{font-size:10px;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:#09171c;color:var(--text);padding:10px;outline:none}
+.field textarea{min-height:70px;resize:vertical}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:#183238;border:1px solid #46d6ad55;color:#eafff8;padding:10px 15px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:30;font-size:12px}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.notice{border:1px solid #f5bd5740;background:#f5bd570d;color:#e6c98d;padding:10px 12px;border-radius:11px;font-size:10px;margin-top:13px}
+@media(max-width:1100px){.app-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:780px){.shell{grid-template-columns:68px minmax(0,1fr);padding:8px;gap:8px}.sidebar{padding:13px 8px}.brand{padding:4px 8px 20px}.brand-name,.brand-sub,.nav-label,.nav button span:not(.ico),.sidebar-bottom{display:none}.nav button{justify-content:center;padding:12px 5px}.topbar{padding:0 12px}.profile div:last-child{display:none}.search{width:min(220px,42vw)}.app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lower-grid{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}.hero-right{display:none}}
+@media(max-width:520px){.stats{grid-template-columns:1fr 1fr;gap:7px}.stat{padding:11px}.stat .num{font-size:20px}.app-grid{grid-template-columns:1fr 1fr}.top-actions .icon-btn{display:none}.folder-list{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">✦</div><div><div class="brand-name">AI WORKBENCH</div><div class="brand-sub">LOCAL TOOL ECOSYSTEM</div></div></div>
+    <div class="nav-label">Workspace</div>
+    <nav class="nav" id="mainNav">
+      <button class="active" data-view="home"><span class="ico">⌂</span><span>Home</span></button>
+      <button data-view="software"><span class="ico">▦</span><span>Software</span></button>
+      <button data-view="projects"><span class="ico">▤</span><span>Projects</span></button>
+      <button data-view="folders"><span class="ico">▱</span><span>Folders</span></button>
+      <button data-view="process"><span class="ico">⌁</span><span>Process Manager</span></button>
+    </nav>
+    <div class="nav-label">AI Ecosystem</div>
+    <nav class="nav">
+      <button data-view="skills"><span class="ico">✧</span><span>Skills</span></button>
+      <button data-view="mcp"><span class="ico">⌘</span><span>MCP Services</span></button>
+      <button data-view="plugins"><span class="ico">▧</span><span>Plugins</span></button>
+    </nav>
+    <div class="nav-label">System</div>
+    <nav class="nav">
+      <button data-view="developer"><span class="ico">⌨</span><span>Developer</span></button>
+      <button data-view="logs"><span class="ico">≋</span><span>Logs</span></button>
+      <button data-view="settings"><span class="ico">⚙</span><span>Settings</span></button>
+    </nav>
+    <div class="sidebar-bottom">Workbench Core · Prototype 0.2<br>Local-first · Windows-ready concept</div>
+  </aside>
+
+  <main class="core">
+    <header class="topbar">
+      <div class="crumb">Workspace <strong id="crumbName">/ Home</strong></div>
+      <div class="top-actions">
+        <div class="search"><span class="mag">⌕</span><input id="globalSearch" placeholder="搜索软件、项目、Skills..." autocomplete="off"><span class="kbd">Ctrl K</span></div>
+        <button class="icon-btn" title="运行状态" onclick="showToast('当前为原型演示状态')">◉</button>
+        <button class="icon-btn" title="通知" onclick="showToast('暂无新通知')">♧</button>
+        <div class="profile"><div class="avatar">AW</div><div><b style="font-size:11px">Local Workspace</b><small>Personal environment</small></div></div>
+      </div>
+    </header>
+
+    <div class="content">
+      <section class="view active" id="view-home">
+        <div class="hero"><div><div class="eyebrow">PERSONAL TOOL ECOSYSTEM</div><h1>Good evening.</h1><div class="sub">把你的软件、项目和 AI 资源集中在一个工作空间。</div></div><div class="hero-right"><span class="pill online">● Local Core Ready</span><span class="pill">Last sync · Local</span></div></div>
+        <div class="stats">
+          <div class="stat"><div><div class="label">REGISTERED SOFTWARE</div><div class="num" id="softwareCount">08</div></div><div class="stat-icon">▦</div></div>
+          <div class="stat"><div><div class="label">RUNNING PROCESSES</div><div class="num" id="runningCount">02</div></div><div class="stat-icon">⌁</div></div>
+          <div class="stat"><div><div class="label">SKILLS LIBRARY</div><div class="num">24</div></div><div class="stat-icon">✧</div></div>
+          <div class="stat"><div><div class="label">MCP SERVICES</div><div class="num">03</div></div><div class="stat-icon">⌘</div></div>
+        </div>
+        <section>
+          <div class="section-head"><div class="section-title"><span class="dot"></span>Quick Launch <span class="muted" style="font-weight:400;font-size:10px">/ 收藏工具</span></div><div class="section-tools" id="filters"><button class="filter active" data-filter="All">All</button><button class="filter" data-filter="Development">Development</button><button class="filter" data-filter="AI">AI</button><button class="filter" data-filter="Media">Media</button><button class="filter" data-filter="Utility">Utility</button></div></div>
+          <div class="app-grid" id="appGrid"></div>
+        </section>
+        <div class="lower-grid">
+          <section class="panel"><div class="section-head" style="margin:0"><div><div class="panel-title">Running Processes</div><div class="panel-sub">由工作台启动并跟踪的任务</div></div><button class="soft-btn" onclick="navigate('process')">View all ↗</button></div><div class="process-list" id="homeProcesses"></div></section>
+          <section class="panel"><div class="section-head" style="margin:0"><div><div class="panel-title">Pinned Folders</div><div class="panel-sub">常用目录快捷入口</div></div><button class="soft-btn" onclick="navigate('folders')">Manage ↗</button></div><div class="folder-list" id="homeFolders"></div></section>
+        </div>
+      </section>
+
+      <section class="view" id="view-software">
+        <h1 class="page-title">Software Library</h1><div class="page-desc">统一登记、分类和启动本机软件。外部路径可以直接注册，不强制搬迁。</div>
+        <div class="toolbar"><input id="softwareSearch" placeholder="搜索软件名称或标签..." oninput="renderSoftwareTable()"><select id="softwareType" onchange="renderSoftwareTable()"><option value="All">全部类型</option><option>Desktop</option><option>Script</option><option>Web</option></select><button class="primary-btn" onclick="openModal()">＋ 添加资源</button><button class="soft-btn" onclick="showToast('扫描功能将在本地核心接入后启用')">扫描目录</button></div>
+        <div class="panel"><table class="resource-table"><thead><tr><th>RESOURCE</th><th>TYPE</th><th>LOCATION</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="softwareRows"></tbody></table></div>
+      </section>
+
+      <section class="view" id="view-projects"><h1 class="page-title">Projects</h1><div class="page-desc">管理不同技术栈的开发项目及其启动配置。</div><div class="app-grid" id="projectGrid"></div><div class="notice">项目可以独立运行；工作台保存的是项目路径、启动配置和运行记录。</div></section>
+      <section class="view" id="view-folders"><h1 class="page-title">Folder Shortcuts</h1><div class="page-desc">收藏文件夹作为快速入口。移除快捷入口不会删除磁盘上的文件夹。</div><div class="toolbar"><button class="primary-btn" onclick="showToast('文件夹选择器将在桌面端接入')">＋ 添加文件夹</button></div><div class="app-grid" id="folderGrid"></div></section>
+      <section class="view" id="view-process"><h1 class="page-title">Process Manager</h1><div class="page-desc">查看工作台托管的任务、运行状态和日志。停止操作当前为模拟行为。</div><div class="panel"><table class="resource-table"><thead><tr><th>PROCESS</th><th>PID</th><th>STARTED</th><th>STATE</th><th>ACTION</th></tr></thead><tbody id="processRows"></tbody></table></div><div class="notice">设计原则：只管理工作台创建或明确绑定的进程，不按进程名称随意结束系统进程。</div></section>
+      <section class="view" id="view-skills"><h1 class="page-title">Skills Library</h1><div class="page-desc">集中存储和备份 Skills，保留标准 SKILL.md 与配套脚本、参考资料。</div><div class="app-grid"><div class="app-card"><div class="app-icon">✧</div><div class="app-name">Development Skills</div><div class="app-desc">开发工作流与代码工具</div><div class="tags"><span class="tag">12 Skills</span><span class="tag">Backup Ready</span></div></div><div class="app-card"><div class="app-icon">◈</div><div class="app-name">AI Video Skills</div><div class="app-desc">视频生成与角色一致性</div><div class="tags"><span class="tag">06 Skills</span></div></div><div class="app-card"><div class="app-icon">▤</div><div class="app-name">Document Skills</div><div class="app-desc">文档处理与知识整理</div><div class="tags"><span class="tag">06 Skills</span></div></div><div class="app-card"><div class="app-icon">⌘</div><div class="app-name">Automation Skills</div><div class="app-desc">自动化与系统操作</div><div class="tags"><span class="tag">04 Skills</span></div></div></div><div class="notice">原型展示静态示例。后续需定义 Skill 导入、版本、备份范围与密钥排除规则。</div></section>
+      <section class="view" id="view-mcp"><h1 class="page-title">MCP Services</h1><div class="page-desc">统一登记和管理本地 MCP 服务，查看连接状态与调用说明。</div><div class="panel"><table class="resource-table"><thead><tr><th>SERVICE</th><th>RUNTIME</th><th>TRANSPORT</th><th>STATE</th><th>ACTION</th></tr></thead><tbody><tr><td><b>Filesystem MCP</b><br><span class="muted">本地文件访问</span></td><td>Node.js</td><td>stdio</td><td><span class="badge">Registered</span></td><td><button class="soft-btn" onclick="showToast('服务详情为原型占位')">详情</button></td></tr><tr><td><b>GitHub MCP</b><br><span class="muted">仓库与代码操作</span></td><td>Node.js</td><td>stdio</td><td><span class="badge">Registered</span></td><td><button class="soft-btn" onclick="showToast('服务详情为原型占位')">详情</button></td></tr><tr><td><b>Local Dev Tools</b><br><span class="muted">自研开发工具接口</span></td><td>Python</td><td>stdio</td><td><span class="badge">Draft</span></td><td><button class="soft-btn" onclick="showToast('服务详情为原型占位')">详情</button></td></tr></tbody></table></div></section>
+      <section class="view" id="view-plugins"><h1 class="page-title">Plugin Center</h1><div class="page-desc">以 Manifest 描述自研软件入口、版本、能力、Skills、MCP 与权限。</div><div class="app-grid"><div class="app-card"><div class="app-icon">▧</div><div class="app-name">Resume Studio</div><div class="app-desc">HTML 简历编辑工具</div><div class="tags"><span class="tag">Web</span><span class="tag">v2.2</span></div><div class="app-footer"><span class="status">Registered</span><button class="launch" onclick="showToast('插件详情为原型占位')">详情</button></div></div><div class="app-card"><div class="app-icon">◉</div><div class="app-name">Video Toolkit</div><div class="app-desc">本地视频处理工具</div><div class="tags"><span class="tag">Python</span><span class="tag">MCP</span></div><div class="app-footer"><span class="status">Draft</span><button class="launch" onclick="showToast('插件详情为原型占位')">详情</button></div></div></div></section>
+      <section class="view" id="view-developer"><h1 class="page-title">Developer</h1><div class="page-desc">开发环境、脚本模板和运行适配器。</div><div class="app-grid"><div class="app-card"><div class="app-icon">⌨</div><div class="app-name">BAT → PowerShell</div><div class="app-desc">统一入口、工作目录和编码策略</div><div class="tags"><span class="tag">Windows</span><span class="tag">Script</span></div></div><div class="app-card"><div class="app-icon">🐍</div><div class="app-name">Python Runtime</div><div class="app-desc">解释器路径与虚拟环境</div><div class="tags"><span class="tag">Python</span></div></div><div class="app-card"><div class="app-icon">⬡</div><div class="app-name">Node Runtime</div><div class="app-desc">Node 与包管理器配置</div><div class="tags"><span class="tag">Node.js</span></div></div></div></section>
+      <section class="view" id="view-logs"><h1 class="page-title">Logs</h1><div class="page-desc">统一查看标准输出、错误输出、运行事件和审计记录。</div><div class="panel"><div style="font:11px/2.1 ui-monospace,monospace;color:#a9c8c3">[18:42:11] <span style="color:#5bd9b1">INFO</span> Workbench UI prototype initialized<br>[18:42:12] <span style="color:#5bd9b1">INFO</span> Resource registry loaded: 8 demo entries<br>[18:42:12] <span style="color:#e7c178">WARN</span> Native process adapter is not connected<br>[18:42:13] <span style="color:#5bd9b1">INFO</span> Search index ready</div></div></section>
+      <section class="view" id="view-settings"><h1 class="page-title">Settings</h1><div class="page-desc">工作台根目录、数据存储、扫描策略与安全选项。</div><div class="panel"><div class="panel-title">Workspace Root</div><p class="muted" style="font-size:11px">建议新软件统一存放；已有软件可保留原位置并登记。</p><div class="toolbar"><input style="flex:1;min-width:260px" value="D:\\AI-Workbench" readonly><button class="soft-btn" onclick="showToast('根目录选择器将在桌面端接入')">更改目录</button></div><div class="notice">当前为原型配置，不会在你的电脑上创建或修改目录。</div></div></section>
+    </div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="addModal">
+ <div class="modal">
+  <div class="modal-head"><h2>添加软件资源</h2><button class="close" onclick="closeModal()">×</button></div>
+  <div class="form-grid">
+   <div class="field"><label>资源名称</label><input id="newName" placeholder="例如：My Python Tool"></div>
+   <div class="field"><label>资源类型</label><select id="newType"><option>Desktop</option><option>Script</option><option>Web</option></select></div>
+   <div class="field full"><label>程序路径 / 启动入口</label><input id="newPath" placeholder="例如：D:\\Apps\\Tool\\main.exe"></div>
+   <div class="field"><label>分类</label><select id="newCategory"><option>Development</option><option>AI</option><option>Media</option><option>Utility</option></select></div>
+   <div class="field"><label>标签</label><input id="newTags" placeholder="Python, Local"></div>
+   <div class="field full"><label>备注</label><textarea id="newDesc" placeholder="用途、启动方式或其他说明"></textarea></div>
+  </div>
+  <div class="modal-actions"><button class="soft-btn" onclick="closeModal()">取消</button><button class="primary-btn" onclick="addResource()">保存登记</button></div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const resources=[
+ {id:1,name:"Visual Studio Code",desc:"Code editor · External path",icon:"⟡",category:"Development",type:"Desktop",tags:["Editor","Dev"],path:"D:\\Apps\\VSCode\\Code.exe",favorite:true,running:true},
+ {id:2,name:"Cursor",desc:"AI code editor",icon:"◈",category:"AI",type:"Desktop",tags:["AI","Editor"],path:"D:\\Apps\\Cursor\\Cursor.exe",favorite:true,running:false},
+ {id:3,name:"GitHub Desktop",desc:"Git repository manager",icon:"◉",category:"Development",type:"Desktop",tags:["Git","Code"],path:"C:\\Program Files\\GitHub Desktop\\GitHubDesktop.exe",favorite:true,running:false},
+ {id:4,name:"Chrome",desc:"Browser · Web tools",icon:"🌐",category:"Utility",type:"Desktop",tags:["Browser","Web"],path:"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",favorite:true,running:true},
+ {id:5,name:"Blender",desc:"3D creation suite",icon:"◉",category:"Media",type:"Desktop",tags:["3D","Render"],path:"D:\\Apps\\Blender\\blender.exe",favorite:true,running:false},
+ {id:6,name:"Python API",desc:"FastAPI · Local service",icon:"🐍",category:"Development",type:"Script",tags:["Python","API"],path:"D:\\Projects\\api\\run.bat",favorite:true,running:false},
+ {id:7,name:"Node Dashboard",desc:"Vite · Local web app",icon:"⬡",category:"Development",type:"Web",tags:["Node.js","Web"],path:"D:\\Projects\\dashboard\\package.json",favorite:false,running:false},
+ {id:8,name:"Photoshop",desc:"Image editing",icon:"Ps",category:"Media",type:"Desktop",tags:["Design","Edit"],path:"C:\\Program Files\\Adobe\\Photoshop\\Photoshop.exe",favorite:false,running:false}
+];
+const folders=[
+ {name:"AI Development",path:"D:\\AI-Workbench\\Projects",icon:"▱"},
+ {name:"GitHub Projects",path:"D:\\GitHub",icon:"⌘"},
+ {name:"Skills Backup",path:"D:\\AI-Workbench\\Skills",icon:"✧"},
+ {name:"Video Assets",path:"E:\\Media\\Assets",icon:"▧"}
+];
+let currentFilter="All";
+function showToast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove("show"),2200)}
+function navigate(view){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));document.getElementById("view-"+view)?.classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));const label={home:"Home",software:"Software",projects:"Projects",folders:"Folders",process:"Process Manager",skills:"Skills",mcp:"MCP Services",plugins:"Plugins",developer:"Developer",logs:"Logs",settings:"Settings"};document.getElementById("crumbName").textContent="/ "+(label[view]||view);if(view==="software")renderSoftwareTable();if(view==="process")renderProcessTable()}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
+function renderApps(){const grid=document.getElementById("appGrid");const q=(document.getElementById("globalSearch").value||"").toLowerCase();const list=resources.filter(r=>r.favorite&&(currentFilter==="All"||r.category===currentFilter)&&(!q||[r.name,r.desc,r.category,...r.tags].join(" ").toLowerCase().includes(q)));grid.innerHTML=list.length?list.map(r=>`<article class="app-card"><div class="app-top"><div class="app-icon">${r.icon}</div><button class="fav ${r.favorite?"on":""}" onclick="toggleFav(${r.id})" title="收藏">★</button></div><div class="app-name">${r.name}</div><div class="app-desc">${r.desc}</div><div class="tags">${r.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div><div class="app-footer"><span class="status ${r.running?"running":""}">${r.running?"Running":"Stopped"}</span><button class="launch ${r.running?"stop":""}" onclick="toggleRun(${r.id})">${r.running?"Stop":"Launch"}</button></div></article>`).join(""):`<div class="empty">没有匹配的收藏资源</div>`;document.getElementById("softwareCount").textContent=String(resources.length).padStart(2,"0");document.getElementById("runningCount").textContent=String(resources.filter(r=>r.running).length).padStart(2,"0");renderHomeProcesses()}
+function toggleFav(id){const r=resources.find(x=>x.id===id);r.favorite=!r.favorite;renderApps();showToast(r.favorite?"已加入收藏":"已取消收藏")}
+function toggleRun(id){const r=resources.find(x=>x.id===id);r.running=!r.running;renderApps();renderSoftwareTable();renderProcessTable();showToast(r.running?`已模拟启动：${r.name}`:`已模拟停止：${r.name}`)}
+function renderHomeProcesses(){const list=resources.filter(r=>r.running);document.getElementById("homeProcesses").innerHTML=list.length?list.map(r=>`<div class="process-row"><div class="proc-icon">${r.icon}</div><div class="proc-main"><div class="proc-name">${r.name}</div><div class="proc-meta">${r.type} · PID demo-${r.id}</div></div><span class="proc-time">Running</span><button class="launch stop" onclick="toggleRun(${r.id})">Stop</button></div>`).join(""):`<div class="empty">当前没有运行中的演示任务</div>`}
+function renderFolders(){document.getElementById("homeFolders").innerHTML=folders.slice(0,4).map(f=>`<button class="folder-card" onclick="showToast('原型：打开目录 ${f.path}')"><span class="folder-ico">${f.icon}</span><span><span class="folder-name">${f.name}</span><br><span class="folder-path">${f.path}</span></span></button>`).join("");document.getElementById("folderGrid").innerHTML=folders.map(f=>`<article class="app-card"><div class="app-icon">${f.icon}</div><div class="app-name">${f.name}</div><div class="app-desc">${f.path}</div><div class="app-footer"><span class="status">Pinned folder</span><button class="launch" onclick="showToast('原型：打开目录 ${f.path}')">Open ↗</button></div></article>`).join("")}
+function renderSoftwareTable(){const q=(document.getElementById("softwareSearch")?.value||"").toLowerCase();const typ=document.getElementById("softwareType")?.value||"All";const rows=resources.filter(r=>(typ==="All"||r.type===typ)&&(!q||[r.name,r.path,r.tags.join(" ")].join(" ").toLowerCase().includes(q)));document.getElementById("softwareRows").innerHTML=rows.map(r=>`<tr><td><b>${r.icon} &nbsp;${r.name}</b><br><span class="muted">${r.desc}</span></td><td>${r.type}</td><td class="muted" title="${r.path}">${r.path}</td><td><span class="badge">${r.running?"Running":"Registered"}</span></td><td><button class="soft-btn" onclick="toggleRun(${r.id})">${r.running?"Stop":"Launch"}</button></td></tr>`).join("")||`<tr><td colspan="5" class="empty">没有匹配资源</td></tr>`}
+function renderProcessTable(){document.getElementById("processRows").innerHTML=resources.filter(r=>r.running).map(r=>`<tr><td><b>${r.name}</b><br><span class="muted">${r.type}</span></td><td>demo-${r.id}</td><td>Just now</td><td><span class="badge">Running</span></td><td><button class="launch stop" onclick="toggleRun(${r.id})">Stop</button></td></tr>`).join("")||`<tr><td colspan="5" class="empty">暂无运行中的演示进程</td></tr>`}
+document.getElementById("filters").addEventListener("click",e=>{const b=e.target.closest("button[data-filter]");if(!b)return;currentFilter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderApps()});
+document.getElementById("globalSearch").addEventListener("input",()=>{renderApps();if(document.getElementById("view-software").classList.contains("active"))renderSoftwareTable()});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();document.getElementById("globalSearch").focus()}if(e.key==="Escape")closeModal()});
+function openModal(){document.getElementById("addModal").classList.add("open");document.getElementById("newName").focus()}
+function closeModal(){document.getElementById("addModal").classList.remove("open")}
+function addResource(){const name=document.getElementById("newName").value.trim();const path=document.getElementById("newPath").value.trim();if(!name||!path){showToast("请填写资源名称和路径");return}const tags=document.getElementById("newTags").value.split(",").map(x=>x.trim()).filter(Boolean);resources.push({id:Math.max(...resources.map(x=>x.id))+1,name,desc:document.getElementById("newDesc").value||"User registered resource",icon:"◇",category:document.getElementById("newCategory").value,type:document.getElementById("newType").value,tags,favorite:true,running:false,path});closeModal();renderApps();renderSoftwareTable();showToast("资源已加入原型列表（仅当前页面内存）");["newName","newPath","newTags","newDesc"].forEach(id=>document.getElementById(id).value="")}
+document.getElementById("addModal").addEventListener("click",e=>{if(e.target.id==="addModal")closeModal()});
+document.getElementById("projectGrid").innerHTML=[["Resume Studio","React · TypeScript","Web"],["Video Toolkit","Python · FFmpeg","Python"],["Local MCP Hub","Node.js · MCP","Node.js"]].map((p,i)=>`<article class="app-card"><div class="app-icon">${["▤","▶","⌘"][i]}</div><div class="app-name">${p[0]}</div><div class="app-desc">${p[1]}</div><div class="tags"><span class="tag">${p[2]}</span><span class="tag">Project</span></div><div class="app-footer"><span class="status">Registered</span><button class="launch" onclick="showToast('项目启动为原型模拟')">Open</button></div></article>`).join("");
+renderApps();renderFolders();renderSoftwareTable();renderProcessTable();
+</script>
+</body>
+</html>

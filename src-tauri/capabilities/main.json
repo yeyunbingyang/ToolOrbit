@@ -1,0 +1,22 @@
+{
+  "identifier": "baigong-main",
+  "description": "仅百工台主窗口可以访问本地管理命令",
+  "webviews": [
+    "main"
+  ],
+  "permissions": [
+    "allow-plugin-status",
+    "allow-git-status",
+    "allow-inspect-start",
+    "allow-start-plugin",
+    "allow-set-plugin-view",
+    "allow-open-plugin-browser",
+    "allow-plugin-logs",
+    "allow-stop-plugin",
+    "allow-restart-plugin",
+    "allow-force-stop",
+    "allow-open-plugin-location",
+    "allow-background",
+    "allow-set-background"
+  ]
+}

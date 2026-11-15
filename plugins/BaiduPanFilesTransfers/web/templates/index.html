@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>批量转存工作台 · BaiduPanFilesTransfers</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="page-header">
+      <div>
+        <h1>批量转存工作台</h1>
+        <p>分享链接整理、转存、检测与批量分享</p>
+      </div>
+      <a class="button outline" href="/help">使用介绍</a>
+    </header>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>账号连接</h2>
+        <div class="button-row">
+          <button id="chrome-login" class="button primary">已有 Chrome</button>
+          <button id="chrome-authorization" class="button outline">Chrome 授权页</button>
+          <button id="browser-login" class="button outline">独立窗口登录</button>
+          <button id="cancel-login" class="button outline">取消登录</button>
+          <button id="logout" class="button danger-outline">断开连接</button>
+          <button id="toggle-manual" class="text-button">手动 Cookie</button>
+        </div>
+      </div>
+      <p class="status-text" id="login-message">正在检查登录状态</p>
+      <div class="chrome-row">
+        <button id="chrome-check" class="button outline">检测 Chrome 登录</button>
+        <span class="status-text" id="chrome-status">已有 Chrome 登录状态：未检测</span>
+      </div>
+      <div id="manual-panel" class="manual-panel hidden">
+        <input id="cookie-input" type="password" autocomplete="off" placeholder="粘贴完整 Cookie">
+        <button id="manual-login" class="button primary">验证并保存</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>创建任务</h2>
+        <div class="mode-switch">
+          <label><input type="radio" name="mode" value="transfer" checked><span>批量转存</span></label>
+          <label><input type="radio" name="mode" value="check"><span>链接检测</span></label>
+          <label><input type="radio" name="mode" value="share"><span>批量分享</span></label>
+        </div>
+      </div>
+      <div class="field-row">
+        <label for="folder">目标目录</label>
+        <input id="folder" type="text" list="folder-history" placeholder="留空为根目录" autocomplete="off">
+        <datalist id="folder-history"></datalist>
+      </div>
+      <div class="links-head">
+        <label id="links-title" for="links">分享链接 · 每行一条，支持 ?pwd=xxxx 或链接后附提取码</label>
+        <span class="counter" id="link-counter">0 条链接</span>
+      </div>
+      <textarea id="links" spellcheck="false" placeholder="https://pan.baidu.com/s/分享标识?pwd=abcd&#10;https://pan.baidu.com/s/分享标识 abcd"></textarea>
+      <p class="field-feedback" id="link-feedback">粘贴链接后会检查重复项和格式。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>任务选项</h2></div>
+      <div class="options-row">
+        <label class="check"><input id="trust-env" type="checkbox"><span>使用系统代理</span></label>
+        <label class="check" id="custom-wrap"><input id="custom-mode" type="checkbox"><span>按链接指定子目录</span></label>
+      </div>
+      <div id="share-options" class="share-options hidden">
+        <label for="expiry">分享期限</label>
+        <select id="expiry"><option>1 天</option><option selected>7 天</option><option>30 天</option><option>永久</option></select>
+        <label for="password">提取码</label>
+        <input id="password" value="1234" maxlength="4">
+        <label class="check"><input id="random-password" type="checkbox"><span>随机生成</span></label>
+      </div>
+    </section>
+
+    <section class="card results-card">
+      <div class="card-head">
+        <h2>逐条结果</h2>
+        <span class="status-text" id="task-message">尚未创建任务</span>
+      </div>
+      <div class="progress-track"><div id="progress-fill"></div></div>
+      <div class="result-table">
+        <div class="result-row result-head"><span>状态</span><span>链接或文件</span><span>结果</span></div>
+        <div id="result-list" class="result-body">
+          <div class="empty-state"><strong>还没有任务记录</strong><small>转存、检测和分享结果会显示在这里</small></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span class="footer-hint">点击行可选中，Ctrl+C 复制选中行；「复制结果」未选中时复制全部</span>
+      <button id="copy-results" class="button outline" disabled>复制结果</button>
+      <button id="pause-task" class="button outline" disabled>暂停</button>
+      <button id="start-task" class="button primary">开始批量转存</button>
+    </footer>
+  </div>
+  <div id="toast" class="toast hidden" role="status"></div>
+</body>
+</html>

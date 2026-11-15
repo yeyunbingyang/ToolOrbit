@@ -1,0 +1,116 @@
+/* 与桌面端(src/ui.py)对齐的浅色卡片流主题 */
+:root{font-family:"Microsoft YaHei UI","Segoe UI",sans-serif;color:#1d2b3f;background:#f3f6fb;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.shell{max-width:980px;margin:0 auto;padding:26px 22px 34px}
+
+/* 页头：对齐桌面端 Hero 区 */
+.page-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:0 4px 20px}
+.page-header h1{font-size:24px;letter-spacing:-.02em;color:#16243b;margin:0}
+.page-header p{margin:6px 0 0;color:#66758a;font-size:13px}
+
+/* 卡片 */
+.card{background:#fff;border:1px solid #e6ebf2;border-radius:14px;padding:18px 20px;margin-bottom:12px;box-shadow:0 6px 22px rgba(39,66,101,.04)}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.card-head h2{font-size:14px;margin:0;color:#213047;letter-spacing:-.01em}
+.status-text{color:#506078;font-size:12.5px;margin:0;line-height:1.6}
+
+/* 按钮体系：对齐 ttkbootstrap yeti 的 primary / outline / danger-outline */
+.button{border:1px solid transparent;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .15s,transform .15s;text-decoration:none;display:inline-block}
+.button:hover:not(:disabled){transform:translateY(-1px)}
+.button:disabled{opacity:.48;cursor:not-allowed}
+.button.primary{background:#3275ee;color:#fff}
+.button.primary:hover:not(:disabled){background:#2465dc}
+.button.outline{background:#fff;border-color:#c9d4e2;color:#3c5474}
+.button.outline:hover:not(:disabled){background:#f4f7fc}
+.button.danger-outline{background:#fff;border-color:#e2b6bb;color:#c23a43}
+.button.danger-outline:hover:not(:disabled){background:#fdf4f5}
+.text-button{background:none;border:0;color:#2f6ce0;font-size:12.5px;padding:8px 4px;font-weight:600}
+.text-button:hover{color:#1d54b8}
+.button-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:flex-end}
+
+/* 账号连接 */
+.chrome-row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.manual-panel{display:flex;gap:8px;margin-top:14px;border-top:1px solid #eef1f6;padding-top:14px}
+.manual-panel input{flex:1;min-width:0}
+.hidden{display:none!important}
+
+/* 表单 */
+.field-row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:14px}
+.field-row label{color:#506078;font-size:12.5px}
+input,textarea,select{background:#fbfcfe;color:#1f2b3d;border:1px solid #dfe6ef;border-radius:8px;outline:none;padding:9px 11px;font-size:13px}
+input:focus,textarea:focus,select:focus{border-color:#6698ef;box-shadow:0 0 0 3px #eaf1ff}
+textarea{width:100%;height:170px;resize:vertical;line-height:1.65;font-family:Consolas,"Microsoft YaHei UI",monospace}
+textarea:disabled{background:#f1f4f8;color:#98a5b6;cursor:not-allowed}
+input::placeholder,textarea::placeholder{color:#aeb9c6}
+.links-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:7px}
+.links-head label{color:#506078;font-size:12.5px}
+.counter{font-size:11.5px;color:#72829a;white-space:nowrap}
+.field-feedback{color:#8b9aab;font-size:11.5px;margin:6px 0 0}
+.field-feedback.error{color:#bd4250}
+
+/* 任务选项 */
+.options-row{display:flex;flex-wrap:wrap;gap:26px}
+.check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#3c4d66;cursor:pointer}
+.check input{accent-color:#3275ee;width:15px;height:15px;padding:0}
+.check:has(input:disabled){opacity:.5;cursor:not-allowed}
+.share-options{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px;border-top:1px solid #eef1f6;padding-top:14px}
+.share-options label{color:#506078;font-size:12.5px}
+.share-options select,.share-options input{width:auto}
+.share-options input{width:88px}
+
+/* 逐条结果 */
+.progress-track{height:6px;border-radius:99px;background:#e9eef5;overflow:hidden;margin-bottom:4px}
+.progress-track>div{height:100%;width:0;background:#3275ee;border-radius:99px;transition:width .25s}
+.result-table{margin-top:10px;border:1px solid #e4eaf1;border-radius:9px;overflow:hidden}
+.result-row{display:grid;grid-template-columns:76px minmax(120px,.95fr) minmax(120px,1.05fr);gap:10px;padding:9px 12px;font-size:12.5px;align-items:start}
+.result-head{background:#f6f8fc;color:#66758a;font-size:11.5px;font-weight:700;border-bottom:1px solid #e4eaf1}
+.result-body{max-height:430px;overflow:auto}
+.result-row:not(.result-head){border-top:1px solid #eef1f6;cursor:pointer}
+.result-row:not(.result-head):hover{background:#f7f9fd}
+.result-row.selected{background:#e8f0fe}
+.cell-status{font-weight:600}
+.result-row.success .cell-status{color:#167d55}
+.result-row.failed .cell-status{color:#c23a43}
+.result-row.skipped .cell-status{color:#718096}
+.result-row.pending .cell-status{color:#8b9aab}
+.cell-source,.cell-message{overflow-wrap:anywhere;line-height:1.55}
+.cell-source{color:#33445b}
+.cell-message{color:#7b8b9f;font-size:11.5px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:180px;color:#9dacbd;gap:8px;text-align:center;padding:20px}
+.empty-state strong{font-size:13px;color:#65758c}
+.empty-state small{font-size:11.5px}
+
+/* 页脚操作区：对齐桌面端 footer */
+.page-footer{display:flex;align-items:center;gap:10px;padding:4px 4px 0}
+.page-footer .footer-hint{flex:1;color:#99a5b3;font-size:11.5px;line-height:1.5}
+
+/* toast */
+.toast{position:fixed;right:26px;bottom:22px;background:#1d2b40;color:#fff;padding:12px 17px;border-radius:9px;font-size:12.5px;box-shadow:0 8px 24px #26364d30;max-width:340px}
+
+/* 响应式 */
+@media(max-width:680px){
+  .shell{padding:18px 14px 26px}
+  .card{padding:15px 16px}
+  .card-head{align-items:flex-start}
+  .button-row{justify-content:flex-start}
+  .field-row{grid-template-columns:1fr;gap:6px}
+  .result-row{grid-template-columns:64px 1fr}
+  .cell-message{grid-column:2}
+  .page-footer{flex-wrap:wrap}
+  .page-footer .footer-hint{flex-basis:100%;order:3}
+}
+
+/* ===== 使用介绍页（共用卡片主题） ===== */
+.help-intro{color:#66758a;font-size:13px;margin:0 0 6px}
+.help-heading{font-size:13px;margin:20px 0 9px;color:#2c3d55}
+.card .help-heading:first-of-type{margin-top:0}
+.help-list{margin:0 0 12px;padding-left:19px;color:#5a6b81;font-size:13px;line-height:1.95}
+.help-list strong{color:#33445b}
+.help-list code,.help-text code,.help-note code{font-family:Consolas,"Microsoft YaHei UI",monospace;font-size:11.5px;background:#f1f5fb;border:1px solid #e4ebf4;border-radius:5px;padding:1.5px 6px;color:#3b5a86}
+.help-text{font-size:13px;color:#5a6b81;line-height:1.8;margin:0 0 4px}
+.help-code{background:#f7f9fc;border:1px solid #e6ecf4;border-radius:9px;padding:13px 15px;font-family:Consolas,"Microsoft YaHei UI",monospace;font-size:12px;line-height:1.9;color:#33445b;overflow-x:auto;white-space:pre;margin:4px 0 14px}
+.help-note{background:#f2f7ff;border:1px solid #dfeafb;border-radius:10px;padding:12px 15px;font-size:12px;color:#4c6284;line-height:1.75;margin:14px 0 0}
+@media(max-width:680px){.help-code{font-size:11px}}
