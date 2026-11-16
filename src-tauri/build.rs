@@ -14,6 +14,9 @@ fn main() {
             "open_plugin_location",
             "background",
             "set_background",
+            "catalog",
+            "runtime",
+            "assets",
         ]),
     ))
     .expect("百工台权限配置无效");

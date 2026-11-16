@@ -17,6 +17,9 @@
     "allow-force-stop",
     "allow-open-plugin-location",
     "allow-background",
-    "allow-set-background"
+    "allow-set-background",
+    "allow-catalog",
+    "allow-runtime",
+    "allow-assets"
   ]
 }

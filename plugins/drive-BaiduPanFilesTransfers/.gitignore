@@ -1,0 +1,13 @@
+﻿.idea
+__pycache__
+build
+dist
+.DS_Store
+/venv*
+/*.spec
+/config.ini
+/test.py
+/BaiduPanFilesTransfers
+.pytest_cache
+/.runtime/
+/.dev/

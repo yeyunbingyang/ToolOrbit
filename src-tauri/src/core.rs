@@ -21,7 +21,7 @@ use windows_sys::Win32::{
 pub type Result<T> = std::result::Result<T, String>;
 
 const PLUGIN: &str = "baidu-pan-transfers";
-const PLUGIN_DIRECTORY: &str = "BaiduPanFilesTransfers";
+pub(crate) const PLUGIN_DIRECTORY: &str = "drive-BaiduPanFilesTransfers";
 const ENTRY: &str = "BaiduPanFilesTransfers.py";
 const DEFAULT_PORT: u16 = 8765;
 const CREATE_NO_WINDOW: u32 = 0x08000000;
@@ -271,6 +271,10 @@ impl Drop for Process {
 }
 
 impl Core {
+    pub fn data_path(&self) -> &Path {
+        &self.data
+    }
+
     pub fn new(data: PathBuf) -> Result<Self> {
         let executable = std::env::current_exe().map_err(diagnostic)?;
         let directory = executable.parent().ok_or("无法定位百工台目录")?;
@@ -609,6 +613,21 @@ impl Core {
         Ok(())
     }
 
+    pub fn prepare(&self, approved_project: &str) -> Result<()> {
+        self.with_operation("preparing", || {
+            let project = verify_project(&self.project)?;
+            if project != Path::new(approved_project) {
+                return Err("插件目录已变化，请重新确认".into());
+            }
+            if self.selected_instance()?.is_some() || self.legacy_running() {
+                return Err("请先停止百度网盘插件再准备环境".into());
+            }
+            let python = python_for(&project);
+            if python_ready(&python, &project) { return Ok(()); }
+            self.setup(&project, &python)
+        })
+    }
+
     fn legacy_running(&self) -> bool {
         // 老版本尚无健康接口。识别旧页面后请用户关闭旧进程，避免并行写入。
         self.http
@@ -629,6 +648,8 @@ impl Core {
     }
 
     pub fn start(&self, approved: bool, install: bool, approved_project: &str) -> Result<u16> {
+        static START: Mutex<()> = Mutex::new(());
+        let _start = lock(&START);
         self.with_operation("starting", || {
             writeln!(self.log(SERVICE_LOG)?, "\n[百工台] 检查插件环境").map_err(diagnostic)?;
             let project = verify_project(&self.project)?;
