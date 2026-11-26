@@ -27,3 +27,13 @@ dialog { border:0; width:min(650px,calc(100vw - 28px)); padding:0; color:var(--i
 .inbox-drop { display:grid; justify-items:start; gap:8px; padding:20px; border:2px dashed #9bbcab; border-radius:var(--radius-md); background:#f4f8f4; color:var(--muted); margin:14px 0; }.inbox-drop strong { color:var(--ink); font-size:15px; }.inbox-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:9px; }.inbox-card { display:grid; gap:5px; text-align:left; padding:13px; border:1px solid var(--line); background:var(--surface); border-radius:var(--radius-sm); }.inbox-card span { color:var(--muted); font-size:11px; }.archive-form { margin-top:18px; padding-top:18px; border-top:1px solid var(--line); }.archive-form h3 { margin:0 0 12px; }.archive-files { max-height:250px; overflow:auto; margin:14px 0; border:1px solid var(--line); border-radius:var(--radius-sm); }.archive-files label { display:grid; grid-template-columns:minmax(0,1fr) 110px; gap:8px; padding:8px 10px; border-bottom:1px solid var(--line); font-size:12px; align-items:center; }.archive-files label:last-child { border-bottom:0; }.archive-files span { overflow-wrap:anywhere; }.archive-files select { border:1px solid var(--line); border-radius:6px; padding:5px; }
 button:disabled { opacity:.5; cursor:not-allowed; }
 @media (max-width:760px) { .workspace-dialog > section { padding:16px; }.workspace-grid { grid-template-columns:1fr; min-height:0; }.file-tree { max-height:200px; border-right:0; border-bottom:1px solid var(--line); padding-right:0; }.file-viewer { padding:14px 0 0; }.editor-grid { grid-template-columns:1fr; }.editor-grid textarea { min-height:280px; border-right:0; border-bottom:1px solid var(--line); }.workspace-toolbar { flex-wrap:wrap; }.workspace-toolbar > span { flex-basis:100%; order:4; }.workspace-toolbar .outline,.workspace-toolbar .primary { min-height:34px; font-size:11px; } }
+
+/* 插件标题、正文与运行数据采用各自的字体层级。 */
+.storebar strong, main h1, main h2 {
+  font-family: "Corbel", "Microsoft YaHei", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.version-head strong {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}

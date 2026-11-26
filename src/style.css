@@ -258,13 +258,9 @@ code { font-family: "Cascadia Mono", Consolas, monospace; }
 .plugin-tab { display: flex; align-items: center; flex-shrink: 0; }
 .plugin-tabs .button { white-space: nowrap; }
 .plugin-tabs [aria-pressed="true"], .plugin-switch [aria-pressed="true"] { background: rgba(48, 153, 220, .22); color: #e4f2fc; border-color: #4798ca; opacity: 1; }
-.plugin-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 12px; }
 .plugin-card-shell { min-width: 0; }
 .plugin-card-shell .plugin-card-button { width: 100%; border: 0; border-radius: 0; background: transparent; }
-.plugin-card-controls { display: grid; gap: 10px; padding: 0 14px 14px; }
-.plugin-card-controls .plugin-inspector-footer { margin-top: 2px; }
-.plugin-card-controls .plugin-config { min-width: 0; }
-.plugin-card-grid[hidden], .plugin-page[hidden] { display: none; }
+.plugin-task-list[hidden], .plugin-page[hidden] { display: none; }
 .plugin-card-button { display: flex; align-items: center; gap: 12px; min-height: 82px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(31, 62, 86, .56); color: #e4f2fc; text-align: start; cursor: pointer; }
 .plugin-card-button:hover, .plugin-card-button[aria-pressed="true"] { border-color: #4798ca; background: rgba(48, 153, 220, .22); }
 .plugin-card-button .plugin-tile-icon { flex: 0 0 42px; height: 42px; }
@@ -536,10 +532,8 @@ body { background: radial-gradient(ellipse at 78% 10%, rgba(14,112,116,.30), tra
 .plugin-desktop :is(.plugin-search, select, input:not([type=checkbox]), textarea) { min-height: 36px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 10px; background: #0b1b20; color: #edf5f5; font: inherit; }
 .plugin-desktop [role="group"] button[aria-pressed="true"] { color: #6edab9; border-color: #46d6ad70; background: #46d6ad19; }
 .plugin-workspace { grid-template-columns: minmax(0, 1fr); }
-.plugin-card-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); align-items: start; }
-.plugin-card-grid > .overview-empty { grid-column: 1 / -1; }
-.plugin-card-grid > .overview-empty .button { margin-top: 12px; }
-.plugin-card-surface > .plugin-card-controls { min-width: 0; gap: 8px; padding: 8px 0 0; }
+.plugin-task-list > .overview-empty { grid-column: 1 / -1; }
+.plugin-task-list > .overview-empty .button { margin-top: 12px; }
 .plugin-card-shell .plugin-service > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .plugin-card-shell .plugin-card-tags span { overflow-wrap: anywhere; }
 .plugin-card-heading { display: flex; align-items: center; gap: 4px; }
@@ -562,9 +556,8 @@ body { background: radial-gradient(ellipse at 78% 10%, rgba(14,112,116,.30), tra
 .plugin-card-shell .plugin-card-copy strong { font-size: 14px; }
 .plugin-main { min-width: 0; }
 .plugin-desktop { container: plugin-workspace / inline-size; }
-.plugin-workspace.with-plugin-detail { grid-template-columns: minmax(0, 1fr) clamp(340px, 28.5%, 640px); }
+.plugin-workspace.with-plugin-detail { grid-template-columns: minmax(0, 1fr) minmax(340px, 1.22fr); }
 .with-plugin-detail .plugin-main { display: grid; gap: 20px; }
-.plugin-card-controls > .button { justify-self: start; }
 .plugin-card-shell .plugin-card-button[aria-pressed="true"] { background: transparent; }
 .plugin-card-button[aria-pressed="true"] .plugin-tile-icon { border-color: var(--accent); }
 .plugin-detail {
@@ -666,3 +659,32 @@ body { background: radial-gradient(ellipse at 78% 10%, rgba(14,112,116,.30), tra
 .plugin-locked { display: grid; justify-items: center; gap: 12px; padding: 26px; text-align: center; }
 .plugin-locked p { margin: 0; }
 .plugin-locked p:last-child { color: #91a6aa; font-size: 12px; }
+
+
+.plugin-task-list { gap: 7px; }
+.plugin-task-list .plugin-card-surface { padding: 7px 12px; border-radius: 10px; }
+.plugin-task-list .plugin-card-shell[data-selected="true"] > .plugin-card-surface { background: #203631; }
+.plugin-task-list .plugin-card-shell[data-tilted] > .plugin-card-surface { transform: none; box-shadow: none; }
+.plugin-task-list .plugin-card-copy small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.plugin-task-list .plugin-card-heading > .state { flex: 0 0 auto; }
+.plugin-status-filters { flex-wrap: wrap; }
+.plugin-task-overview { width: 100%; display: grid; gap: 14px; }
+.plugin-task-overview .actions { flex-wrap: wrap; }
+.plugin-task-controls, .plugin-task-activity { padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+.plugin-task-controls summary { cursor: pointer; }
+.plugin-task-controls[open] summary { margin-bottom: 10px; }
+.plugin-task-activity h3 { margin: 0 0 6px; font-size: 14px; }
+@container plugin-workspace (width < 760px) {
+  .plugin-detail { grid-row: auto; }
+  .plugin-task-list .plugin-card-surface { padding-inline: 9px; }
+  .plugin-task-list .plugin-card-button { gap: 7px; }
+}
+
+.plugin-task-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; }
+
+/* 插件标题、正文与运行数据采用各自的字体层级。 */
+.plugin-desktop { font-family: "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif; }
+.plugin-task-list .plugin-card-copy small { font-size: 13px; line-height: 1.45; }
+.plugin-task-overview .button, .plugin-status-filters .button { font-size: 14px; }
+.plugin-status-filters .button, .plugin-task-activity time { font-variant-numeric: tabular-nums; }
+.plugin-task-activity time { font-family: "Cascadia Mono", Consolas, monospace; }

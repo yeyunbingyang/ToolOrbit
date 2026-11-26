@@ -112,3 +112,16 @@
 @media print { #personal-files-dialog, #files-action-dialog { display: none !important; } }
 .basic-field-settings{margin-top:14px;padding:12px;border:1px solid #e7edef;border-radius:9px}.basic-field-settings summary{cursor:pointer;color:#405d65;font-size:11px;font-weight:700}.basic-field-settings p{font-size:10px;color:#819395;margin:8px 0}.basic-field-row{display:flex;align-items:center;gap:5px}.basic-field-row strong{flex:1;font-size:10px;color:#49636a}.basic-field-row .tiny-btn{min-width:52px}
 .basic-field-row[draggable=true]{cursor:grab;border:1px solid transparent;border-radius:7px;padding:4px}.basic-field-row[draggable=true]:active{cursor:grabbing}.basic-field-handle{color:#91a9a2;font-size:15px;user-select:none}.basic-field-row.is-dragging{opacity:.4}.basic-field-row.is-drag-over{border-color:#55a08b;background:#eff8f4}
+
+/* 编辑区与纸面模板各自管理字体，导出继续使用模板样式。 */
+body { font-family: "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif; }
+.editor-heading h1 { font-size: clamp(20px, 2vw, 24px); }
+.editor-column :is(input, select, textarea, .btn, .form-field label, .form-field > span),
+.topbar :is(.btn, select, .save-status), .preview-toolbar .btn { font: 600 14px/1.4 "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif; }
+.editor-column :is(input, select, textarea) { font-weight: 400; }
+.editor-column .form-field :is(input, textarea, select) { min-height: 36px; }
+.topbar-actions { flex-wrap: wrap; }
+@media (max-width: 620px) {
+  .topbar-actions { flex: 1 1 100%; justify-content: flex-start; }
+  .topbar-center { flex-wrap: wrap; }
+}

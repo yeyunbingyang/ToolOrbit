@@ -4,3 +4,13 @@
 .service-dialog h2 { margin: 0 0 8px; font-size: 1.1rem; }
 .service-dialog footer { display: flex; justify-content: end; gap: 8px; }
 .service-dialog::backdrop { background: rgb(5 9 15 / 70%); }
+
+/* 插件标题、正文与运行数据采用各自的字体层级。 */
+.brand strong, .right-sidebar h2, .workspace-toolbar > span {
+  font-family: "Bahnschrift", "Microsoft YaHei", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.vector-fields input, .bone-slider output, .bottom-strip b {
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}

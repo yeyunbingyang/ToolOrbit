@@ -119,3 +119,13 @@ textarea { resize: vertical; }
   .plan-row { grid-template-columns: 104px minmax(0, 1fr) 25px; }
   .app-footer { flex-direction: column; }
 }
+
+/* 插件标题、正文与运行数据采用各自的字体层级。 */
+h1, h2 {
+  font-family: "Calibri", "Microsoft YaHei UI", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+time, [role="timer"] {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
