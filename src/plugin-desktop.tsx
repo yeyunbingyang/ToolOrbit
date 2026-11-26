@@ -168,6 +168,8 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
   const pending = useRef(new Set<string>());
   const dragged = useRef('');
   const detailRef = useRef<HTMLElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const tileButtons = useRef(new Map<string, HTMLButtonElement>());
   const [dropTarget, setDropTarget] = useState('');
   const load = useCallback(async (selection?: { before: string; after: string }) => {
     const [next, discovered] = await Promise.all([act<Layout>({ action: 'plugin_layout' }), act<Row[]>({ action: 'scan_plugins' })]);
@@ -429,7 +431,10 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
   const runningCount = matching.filter(tile => tileStatus(tile).group === 'running').length;
   const attentionCount = matching.filter(tile => tileStatus(tile).group === 'attention').length;
   const filtered = statusFilter === 'all' ? matching : matching.filter(tile => tileStatus(tile).group === statusFilter);
-  const listItem = locked ? undefined : filtered.find(tile => tile.id === selected) ?? filtered[0];
+  const selectedMatch = filtered.find(tile => tile.id === selected);
+  const keepConfig = !activeTab && panels[selected] === 'config' && (configDirty || !!operation[selected]);
+  const editingOutsideResults = keepConfig && !selectedMatch && spaceItems.includes(selected);
+  const listItem = locked ? undefined : selectedMatch ?? (editingOutsideResults ? tiles.get(selected) : filtered[0]);
   const id = activeTab || listItem?.id || '';
   const item = tiles.get(id);
   const configured = !!item && !item.row?.error && (!item.row || !!item.row.plugin);
@@ -522,8 +527,16 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
         </div>;
     return <section ref={activeTab ? undefined : detailRef} className={activeTab ? 'plugin-inspector glass catalog-panel' : 'plugin-detail glass catalog-panel'} aria-label={`${item.name}详情`} tabIndex={activeTab ? undefined : -1}>
       <header className="plugin-detail-header">
+        {!activeTab ? <button type="button" className="button plugin-return" onClick={() => {
+          const target = tileButtons.current.get(id) ?? searchRef.current;
+          target?.focus({ preventScroll: true });
+          target?.scrollIntoView({ block: 'nearest' });
+        }}>返回{selectedMatch ? '原列表项' : '搜索结果'}</button> : null}
         <div className="section-header"><h2>{item.name}</h2>
         </div>
+        {view === 'config' && (configDirty || editingOutsideResults) ? <p className="plugin-config-notice" role="status">
+          {editingOutsideResults ? '当前插件不在筛选结果中。' : ''}{configDirty ? '有未保存的配置修改。' : ''}
+        </p> : null}
         <div className="actions plugin-detail-nav" role="group" aria-label="详情视图">
           {(Object.keys(detailViews) as DetailView[]).filter(value => value !== 'config' || item.path).map(value =>
             <button className="button plugin-view-button" key={value} aria-pressed={value === view} onClick={() => changePanel(id, value)}>{detailViews[value]}</button>)}
@@ -608,7 +621,7 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
       <div className="plugin-main">
         {!activeTab ? <div className="section-header plugin-list-header">
           <h1>插件</h1>
-          <input className="plugin-search" aria-label="搜索插件" placeholder="搜索插件" value={query} onChange={event => setQuery(event.target.value)} />
+          <input ref={searchRef} className="plugin-search" aria-label="搜索插件" placeholder="搜索插件" value={query} onChange={event => setQuery(event.target.value)} />
           <button className="button" disabled={!!operation.scan} onClick={() => void perform('scan', '正在检查插件环境', scan)}>
             <ScanLine size={16} />{operation.scan || '扫描插件'}
           </button>
@@ -619,7 +632,7 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
         {!activeTab ? <div className="actions"><select aria-label="插件分类" disabled={locked} value={selectedCategory} onChange={event => setCategory(event.target.value)}><option value="">全部分类</option>{categories.map(value => <option key={value}>{value}</option>)}</select><select aria-label="插件标签" disabled={locked} value={selectedTag} onChange={event => setTag(event.target.value)}><option value="">全部标签</option>{tags.map(value => <option key={value}>{value}</option>)}</select><label className="check-label"><input type="checkbox" disabled={locked} checked={favorites} onChange={event => setFavorites(event.target.checked)} />仅收藏</label><button className="button" disabled={locked} onClick={() => { setError('scan', ''); setSorting(true); }} aria-expanded={sorting}>排序设置</button></div> : null}
         {!activeTab && !locked ? <div className="actions plugin-status-filters" role="group" aria-label="插件状态筛选">
           {([['all', '全部', matching.length], ['running', '运行中', runningCount], ['attention', '需要检查', attentionCount]] as const).map(([value, label, count]) =>
-            <button key={value} className="button" aria-pressed={statusFilter === value} onClick={() => { if (statusFilter !== value && canDiscardConfig()) setStatusFilter(value); }}>{label} {count}</button>)}
+            <button key={value} className="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>{label} {count}</button>)}
         </div> : null}
         <div className="plugin-tiles plugin-task-list" hidden={!!activeTab || locked}>
           {filtered.map(tile => {
@@ -651,6 +664,7 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
                 setDropTarget('');
                 void perform('scan', '正在保存排序', () => moveWithinGroup(from, tile.id, after));
               }}><div className="plugin-card-heading"><button type="button" className="plugin-card-button" aria-label={tile.name}
+              ref={button => { if (button) tileButtons.current.set(tile.id, button); else tileButtons.current.delete(tile.id); }}
               aria-pressed={listItem?.id === tile.id}
               draggable={sortable}
               title={sortable ? '点击查看详情，拖动排序' : '查看详情'}
