@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="description" content="Resume Studio V3.0 — HTML 简历设计器，支持多模板、自由模块、CSS 样式、实时预览与 PDF/HTML 导出。" />
+  <meta name="theme-color" content="#17343d" />
+  <title>Resume Studio V3.0 | HTML 简历设计器</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="resume.css" />
+  <style id="custom-resume-css"></style>
+  <style id="print-page-style"></style>
+  <script defer src="core.js"></script>
+  <script defer src="pagination.js"></script>
+  <script defer src="personal-files.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-logo">R<span>·</span></div>
+        <div class="brand-copy"><strong>Resume Studio</strong><small>HTML RESUME DESIGNER · V3.0</small></div>
+      </div>
+      <div class="topbar-center">
+        <label class="version-label" for="resume-version-select">当前简历</label>
+        <select id="resume-version-select" aria-label="切换简历版本"><option value="__master__">基础简历</option></select>
+        <button class="btn btn-outline compact" id="save-version" type="button">＋ 另存版本</button>
+        <button class="btn btn-ghost compact" id="set-master" type="button" hidden>设为基础</button>
+        <button class="btn btn-ghost compact" id="delete-version" type="button" hidden>删除版本</button>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-outline compact" id="open-personal-files" type="button">个人资料</button>
+        <span class="save-status" id="saved-indicator" role="status">● 自动保存</span>
+        <div class="action-menu-wrap">
+          <button class="btn btn-ghost compact" id="file-menu-toggle" type="button" aria-expanded="false">文件 <span>⌄</span></button>
+          <div class="action-menu" id="file-menu" hidden>
+            <button type="button" id="import-json-trigger">导入简历 JSON</button>
+            <button type="button" id="export-json">导出简历 JSON</button>
+            <button type="button" id="backup-workspace">备份全部简历</button>
+            <button type="button" id="restore-workspace-trigger">恢复备份</button>
+            <button type="button" id="restore-example">恢复初始简历</button>
+          </div>
+        </div>
+        <input id="import-json" type="file" accept=".json,application/json" hidden />
+        <input id="restore-workspace" type="file" accept=".json,application/json" hidden />
+        <button class="btn btn-outline compact" id="export-html" type="button"><span>↗</span> 导出 HTML</button>
+        <button class="btn btn-primary compact" id="top-print" type="button"><span>⇩</span> 导出 PDF</button>
+        <button class="btn btn-ghost compact" id="stop-service" type="button">退出服务</button>
+      </div>
+    </header>
+
+    <main class="builder-layout">
+      <aside class="editor-column" aria-label="简历编辑与设计面板">
+        <div class="editor-heading">
+          <div>
+            <div class="eyebrow">RESUME WORKSPACE</div>
+            <h1>设计你的下一份简历</h1>
+            <p>编辑内容、调整布局，让每一段经历更有表现力。</p>
+          </div>
+          <div class="completion-ring" title="简历资料完整度"><strong id="completion-value">0%</strong><span>完成度</span></div>
+        </div>
+
+        <div class="workspace-tabs" role="tablist" aria-label="工作区域">
+          <button type="button" class="workspace-tab active" data-panel="content" role="tab" aria-selected="true"><span>✎</span> 内容编辑</button>
+          <button type="button" class="workspace-tab" data-panel="design" role="tab" aria-selected="false"><span>◈</span> 视觉设计</button>
+          <button type="button" class="workspace-tab" data-panel="structure" role="tab" aria-selected="false"><span>☷</span> 模块管理</button>
+        </div>
+
+        <section class="editor-panel active" id="content-panel" role="tabpanel">
+          <div class="section-tabs" id="section-tabs" aria-label="简历内容模块"></div>
+          <div class="section-tab-order" aria-label="调整当前模块顺序"><span id="section-tab-order-label">基本信息固定在首位</span><button type="button" id="section-move-left" aria-label="当前模块左移">← 左移</button><button type="button" id="section-move-right" aria-label="当前模块右移">右移 →</button></div>
+          <div class="edit-card" id="edit-section"></div>
+          <div class="editor-tip"><span>ⓘ</span><span>内容会自动保存在当前浏览器。正式投递前，请核对日期、数据和事实。</span></div>
+        </section>
+
+        <section class="editor-panel" id="design-panel" role="tabpanel" hidden>
+          <div class="panel-title"><div><h2>视觉样式</h2><p>模板、字体、颜色与排版均可实时调整。</p></div><button type="button" class="text-button" id="reset-design">恢复默认</button></div>
+          <div class="design-block">
+            <div class="design-block-heading"><strong>选择模板</strong><span>11 款专业模板</span></div>
+            <div class="template-gallery" id="template-gallery">
+              <button class="template-card" data-template="ribbon" type="button"><span class="template-thumb thumb-ribbon"><i></i><b></b><em></em><small></small></span><strong>蓝色经典</strong><small>传统 · 紧凑</small></button>
+              <button class="template-card selected" data-template="modern" type="button"><span class="template-thumb thumb-modern"><i></i><b></b><em></em><small></small></span><strong>现代简约</strong><small>清晰 · 专业</small></button>
+              <button class="template-card" data-template="classic" type="button"><span class="template-thumb thumb-classic"><i></i><b></b><em></em><small></small></span><strong>经典商务</strong><small>稳重 · 传统</small></button>
+              <button class="template-card" data-template="minimal" type="button"><span class="template-thumb thumb-minimal"><i></i><b></b><em></em><small></small></span><strong>极简留白</strong><small>克制 · 清爽</small></button>
+              <button class="template-card" data-template="sidebar" type="button"><span class="template-thumb thumb-sidebar"><i></i><b></b><em></em><small></small></span><strong>侧栏专业</strong><small>信息密度高</small></button>
+              <button class="template-card" data-template="executive" type="button"><span class="template-thumb thumb-executive"><i></i><b></b><em></em><small></small></span><strong>高管履历</strong><small>权威 · 大气</small></button>
+              <button class="template-card" data-template="elegant" type="button"><span class="template-thumb thumb-elegant"><i></i><b></b><em></em><small></small></span><strong>优雅衬线</strong><small>精致 · 人文</small></button>
+              <button class="template-card" data-template="tech" type="button"><span class="template-thumb thumb-tech"><i></i><b></b><em></em><small></small></span><strong>科技工程</strong><small>技术 · 理性</small></button>
+              <button class="template-card" data-template="compact" type="button"><span class="template-thumb thumb-compact"><i></i><b></b><em></em><small></small></span><strong>紧凑高效</strong><small>内容优先</small></button>
+              <button class="template-card" data-template="creative" type="button"><span class="template-thumb thumb-creative"><i></i><b></b><em></em><small></small></span><strong>创意设计</strong><small>个性 · 视觉</small></button>
+              <button class="template-card" data-template="editorial" type="button"><span class="template-thumb thumb-editorial"><i></i><b></b><em></em><small></small></span><strong>杂志编辑</strong><small>层次 · 格调</small></button>
+            </div>
+          </div>
+
+          <div class="design-block">
+            <div class="design-block-heading"><strong>颜色与字体</strong><span>品牌化定制</span></div>
+            <div class="form-grid design-grid">
+              <div class="form-field"><label for="accent-color">主题强调色</label><div class="color-control"><input id="accent-color" type="color" value="#237b72" /><div class="color-presets" id="color-presets"><button type="button" data-color="#237b72" style="--swatch:#237b72" aria-label="青绿" title="青绿"></button><button type="button" data-color="#315f9b" style="--swatch:#315f9b" aria-label="蓝色" title="蓝色"></button><button type="button" data-color="#7656a5" style="--swatch:#7656a5" aria-label="紫色" title="紫色"></button><button type="button" data-color="#b46b42" style="--swatch:#b46b42" aria-label="陶土" title="陶土"></button><button type="button" data-color="#343b46" style="--swatch:#343b46" aria-label="石墨" title="石墨"></button><button type="button" data-color="#a43d56" style="--swatch:#a43d56" aria-label="酒红" title="酒红"></button></div></div></div>
+              <div class="form-field"><label for="font-family">字体组合</label><select id="font-family"><option value="sans">现代无衬线</option><option value="chinese">中文清晰</option><option value="serif">优雅衬线</option><option value="mono">技术等宽</option></select></div>
+              <div class="form-field"><label for="font-size">正文大小 <output id="font-size-value">10.5</output> pt</label><input id="font-size" type="range" min="9" max="13" step="0.5" value="10.5" /></div>
+              <div class="form-field"><label for="line-height">行间距 <output id="line-height-value">1.55</output></label><input id="line-height" type="range" min="1.25" max="1.9" step="0.05" value="1.55" /></div>
+              <div class="form-field"><label for="section-gap">模块间距 <output id="section-gap-value">16</output> px</label><input id="section-gap" type="range" min="8" max="28" step="1" value="16" /></div>
+              <div class="form-field"><label for="page-margin">页面留白</label><select id="page-margin"><option value="12">紧凑 · 12 mm</option><option value="14">适中 · 14 mm</option><option value="16" selected>标准 · 16 mm</option><option value="18">宽松 · 18 mm</option><option value="21">宽阔 · 21 mm</option></select></div>
+            </div>
+          </div>
+
+          <div class="design-block">
+            <div class="design-block-heading"><strong>布局与细节</strong><span>控制信息呈现方式</span></div>
+            <div class="form-grid design-grid">
+              <div class="form-field"><label for="layout-style">页面布局</label><select id="layout-style"><option value="single">经典单栏</option><option value="sidebar">左右侧栏</option><option value="two-column">双栏网格</option></select></div>
+              <div class="form-field"><label for="header-align">姓名与抬头</label><select id="header-align"><option value="left">左对齐</option><option value="center">居中</option><option value="split">两端布局</option></select></div>
+              <div class="form-field"><label for="skill-style">技能呈现</label><select id="skill-style"><option value="list">分类列表</option><option value="chips">标签胶囊</option><option value="inline">横向排列</option></select></div>
+              <div class="form-field"><label for="heading-style">模块标题</label><select id="heading-style"><option value="line">细线分隔</option><option value="bar">强调色短线</option><option value="plain">纯文字</option><option value="number">编号标题</option></select></div>
+            </div>
+            <label class="switch-row"><span><strong>显示头像</strong><small>在简历抬头显示个人照片</small></span><input id="show-photo" type="checkbox" /></label>
+          </div>
+
+          <div class="design-block custom-css-block">
+            <div class="design-block-heading"><strong>高级 CSS 自定义</strong><span>仅作用于简历画布</span></div>
+            <p class="field-help">可使用 .paper、.paper-name、.paper-section、.paper-entry、.paper-contact、.paper-skills 等选择器。自定义 CSS 不允许外部资源加载。</p>
+            <textarea id="custom-css" class="code-editor" rows="7" spellcheck="false" placeholder=".paper-name { letter-spacing: 1.5px; }&#10;.paper-section h3 { border-bottom: 2px solid var(--paper-accent); }"></textarea>
+            <div class="css-status" id="css-status">CSS 将实时应用于预览与 HTML 导出。</div>
+          </div>
+
+          <div class="html-benefits">
+            <div class="html-benefits-icon">&lt;/&gt;</div>
+            <div><strong>HTML 简历的优势</strong><p>网页自适应、文字可搜索复制、链接可点击、CSS 可深度定制，并可导出独立 HTML 文件离线查看。需要纸质版时，可直接打印为 A4 PDF。</p></div>
+          </div>
+        </section>
+
+        <section class="editor-panel" id="structure-panel" role="tabpanel" hidden>
+          <div class="panel-title"><div><h2>简历模块管理</h2><p>拖拽、上移、隐藏模块，或添加更多内容类型。</p></div></div>
+          <div class="structure-section"><div class="design-block-heading"><strong>显示顺序</strong><span>基本信息固定在顶部</span></div><div id="section-order-list" class="section-order-list"></div></div>
+          <div class="structure-section"><div class="design-block-heading"><strong>添加标准模块</strong><span>按需扩展简历</span></div><div id="module-library" class="module-library">
+            <button type="button" data-add-module="links"><span>＋</span><strong>个人链接</strong><small>作品集、GitHub、个人主页</small></button>
+            <button type="button" data-add-module="certificates"><span>＋</span><strong>证书资质</strong><small>证书、执照、专业资格</small></button>
+            <button type="button" data-add-module="languages"><span>＋</span><strong>语言能力</strong><small>语言、熟练程度、成绩</small></button>
+            <button type="button" data-add-module="awards"><span>＋</span><strong>荣誉奖项</strong><small>奖项、荣誉、竞赛</small></button>
+            <button type="button" data-add-module="publications"><span>＋</span><strong>作品与出版</strong><small>作品链接、文章、出版物</small></button>
+            <button type="button" data-add-module="volunteer"><span>＋</span><strong>志愿与社会实践</strong><small>组织、角色、活动成果</small></button>
+            <button type="button" id="add-custom-section"><span>＋</span><strong>自定义模块</strong><small>自由命名与添加内容</small></button>
+          </div></div>
+          <div class="structure-note"><strong>提示</strong><p>隐藏模块不会从简历数据中删除；重新开启后可以继续编辑。空模块不会出现在预览和导出文件中。</p></div>
+        </section>
+      </aside>
+
+      <section class="preview-column" aria-label="HTML 简历实时预览">
+        <div class="preview-toolbar">
+          <div class="preview-title"><span class="live-indicator"></span><div><strong>简历实时分页</strong><small>A4 · <span id="page-estimate" role="status">正在排版</span></small></div></div>
+          <div class="preview-actions"><button type="button" class="btn btn-outline compact" id="pdf-preview">查看 PDF</button><button type="button" class="icon-button" id="zoom-out" aria-label="缩小预览">−</button><span id="zoom-value">自动</span><button type="button" class="icon-button" id="zoom-in" aria-label="放大预览">＋</button><button type="button" class="btn btn-outline compact" id="preview-fit">适合窗口</button></div>
+        </div>
+        <div class="preview-spacing" aria-label="间距设置"><label>模块间距 <output id="quick-section-value"></output><input id="quick-section-gap" type="range" min="8" max="28" step="1"></label><label>行间距 <output id="quick-line-value"></output><input id="quick-line-height" type="range" min="1.25" max="1.9" step="0.05"></label><label>页面边距 <output id="quick-margin-value"></output><input id="quick-page-margin" type="range" min="0" max="4" step="1"></label><span id="pdf-preview-status" role="status"></span></div>
+        <div class="paper-scroll" id="paper-scroll"><div id="paper-pages"></div></div>
+        <div class="paper-measure" id="paper-measure" aria-hidden="true" inert></div>
+        <article class="paper" id="resume-paper" hidden></article>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite" class="toast" hidden></div>
+
+  <dialog id="personal-files-dialog" aria-labelledby="personal-files-title">
+    <div class="files-header">
+      <h2 id="personal-files-title">个人资料</h2>
+      <form method="dialog"><button class="btn btn-outline compact">返回简历</button></form>
+    </div>
+    <nav id="files-path" class="files-path" aria-label="当前目录"></nav>
+    <div class="files-toolbar">
+      <input id="files-search" type="search" aria-label="筛选当前文件夹" placeholder="筛选当前文件夹">
+      <button type="button" id="files-reveal" class="btn btn-outline compact">打开文件夹</button>
+      <button type="button" id="files-new" class="btn btn-primary compact">新建文件夹</button>
+    </div>
+    <div class="files-list-wrap">
+      <table class="files-table" aria-label="文件列表">
+        <thead><tr><th scope="col">名称</th><th scope="col">修改时间</th><th scope="col">大小</th><th scope="col">操作</th></tr></thead>
+        <tbody id="files-list"></tbody>
+      </table>
+    </div>
+    <p id="files-status" role="status" class="files-status"></p>
+  </dialog>
+  <dialog id="files-action-dialog" aria-labelledby="files-action-title">
+    <form id="files-action-form" class="dialog-inner">
+      <h2 id="files-action-title"></h2>
+      <p id="files-action-description"></p>
+      <label id="files-name-field" class="form-field">
+        <span>名称</span><input id="files-name" maxlength="255" required>
+      </label>
+      <div id="files-destination-field" hidden>
+        <nav id="files-destination-path" class="files-path" aria-label="移动目标"></nav>
+        <ul id="files-destination-list" class="files-destination-list"></ul>
+      </div>
+      <p id="files-action-status" role="status" class="files-status"></p>
+      <div class="dialog-actions">
+        <button id="files-action-cancel" type="button" class="btn btn-outline">取消</button>
+        <button id="files-action-confirm" class="btn btn-primary">确认</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="pdf-dialog" aria-labelledby="pdf-dialog-title"><div class="pdf-dialog-bar"><h2 id="pdf-dialog-title">PDF 预览</h2><button type="button" id="pdf-dialog-download" class="btn btn-outline compact">下载 PDF</button><form method="dialog"><button class="btn btn-outline compact">返回编辑</button></form></div><iframe id="pdf-frame" title="PDF 分页预览"></iframe></dialog>
+  <dialog id="confirm-dialog"><form method="dialog" class="dialog-inner"><div class="dialog-mark">!</div><h2 id="dialog-title">请确认操作</h2><p id="dialog-body">此操作无法撤销。</p><div class="dialog-actions"><button class="btn btn-outline" value="cancel" autofocus>取消</button><button type="button" class="btn btn-outline" id="dialog-backup" hidden>下载当前备份</button><button class="btn btn-danger" value="ok">确认</button></div></form></dialog>
+  <dialog id="version-dialog"><form method="dialog" class="dialog-inner" id="version-form"><div class="dialog-mark">✦</div><h2>保存为新简历版本</h2><p>为这份简历命名，原有版本不会被覆盖。</p><label class="form-field"><span>版本名称</span><input id="version-name" maxlength="80" placeholder="例如：产品经理 · 中文版" /></label><div class="dialog-actions"><button class="btn btn-outline" value="cancel">取消</button><button class="btn btn-primary" id="confirm-save-version" value="ok">保存版本</button></div></form></dialog>
+</body>
+</html>

@@ -99,8 +99,9 @@ export function SkillsPage({ invoke }: { invoke: Invoke }) {
       <button className="button" disabled={busy} onClick={() => showPanel('backup')}>备份技能{picked.length ? `（${picked.length}）` : ''}</button>
       <button className="button" disabled={busy} onClick={() => showPanel('restore')}>恢复技能</button>
     </div></div>
+    <p className="skill-description">管理技能库及 Agent 已安装的技能。</p>
     <div className="actions catalog-tools">
-      <button className="button plugin-view-button" aria-pressed={view === 'library'} onClick={() => { setView('library'); setCurrentKey(''); }}>百工台技能库</button>
+      <button className="button plugin-view-button" aria-pressed={view === 'library'} onClick={() => { setView('library'); setCurrentKey(''); }}>ToolOrbit 技能库</button>
       <button className="button plugin-view-button" aria-pressed={view === 'agents'} onClick={() => { setView('agents'); setCurrentKey(''); }}>Agent 已安装技能</button>
       <input aria-label="搜索技能" placeholder="搜索技能名称、标识或简介" value={query} onChange={event => setQuery(event.target.value)} />
       {view === 'library' ? <select aria-label="技能来源" value={filter} onChange={event => setFilter(event.target.value)}>
@@ -160,7 +161,7 @@ export function SkillsPage({ invoke }: { invoke: Invoke }) {
         <div className="actions"><button className="button primary" disabled={busy || !preview.items.some(item => item.status === 'ready')}
           onClick={() => void run(async () => {
             const result = await act<{ count: number }>({ action: 'restore', path: target, commit: true, revision: preview.revision });
-            showPanel(null); setView('library'); setFilter('all'); await load(); notice(`已恢复 ${result.count} 项技能到百工台技能库。`);
+            showPanel(null); setView('library'); setFilter('all'); await load(); notice(`已恢复 ${result.count} 项技能到 ToolOrbit 技能库。`);
           })}>确认恢复到技能库</button></div></> : null}
     </section> : null}
     <div className="glass skill-table-wrap"><table className="skill-table">

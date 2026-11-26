@@ -1,6 +1,6 @@
-# 百工台 · Baigong 项目资料
+# ToolOrbit 项目资料
 
-> 本目录保存 v0.2 阶段的历史需求稿与原型。其中的「工作台」通称、示例路径 `D:\AI-Workbench` 和 `Workbench` 字样均为当时写法；现行产品名为「百工台 · Baigong」。
+> 本目录保存 v0.2 阶段的历史需求稿与原型。其中的「工作台」通称、示例路径 `D:\AI-Workbench` 和 `Workbench` 字样均为当时写法；现行产品名为「ToolOrbit」。
 
 ## 现行文档
 
@@ -20,7 +20,7 @@ v0.2 原型用于讨论布局和交互，软件启动和停止是模拟操作。
 
 ## 早期实施记录
 
-| 主题 | 当前实现 |
+| 主题 | 当时实现 |
 |---|---|
 | Windows 桌面主程序 | Tauri 2、React/TypeScript 和 Rust，项目根目录提供 `start.bat`。 |
 | 插件源码 | 百度网盘工作台的源码在项目的 `plugins/BaiduPanFilesTransfers/`，由独立 Git 仓库及 `workbench` 分支维护。主程序从该目录启动，插件页提供综合脚本与右侧终端。 |

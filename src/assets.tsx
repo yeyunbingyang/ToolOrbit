@@ -16,7 +16,7 @@ function useAssets(invoke: Invoke) {
 
 export { SkillsPage } from './skills';
 
-type RestorePreview = { catalog: { status: string }[]; skills: string[]; plugins: string[]; credentialRefs: string[]; profiles: number };
+type RestorePreview = { catalog: { status: string }[]; skills: string[]; plugins: string[]; credentialRefs: string[]; profiles: number; bookmarks?: { folders: number; bookmarks: number; status: string } | null };
 
 export function BackupSettings({ invoke, catalog }: { invoke: Invoke; catalog: Catalog }) {
   const { act, perform, busy, error, notice, setNotice } = useAssets(invoke);
@@ -39,6 +39,7 @@ export function BackupSettings({ invoke, catalog }: { invoke: Invoke; catalog: C
     </div>
     {preview ? <div><h3>恢复预览</h3>
       <p>资源可新增 {preview.catalog.filter(entry => ['new', 'missing'].includes(entry.status)).length} 项，启动配置 {preview.profiles} 项，技能 {preview.skills.length} 项，插件引用 {preview.plugins.length} 项，凭据引用 {preview.credentialRefs.length} 项。</p>
+      {preview.bookmarks ? <p>书签文件夹 {preview.bookmarks.folders} 个，网址 {preview.bookmarks.bookmarks} 条。{preview.bookmarks.status === 'restore' ? '当前书签为空，将恢复。' : '当前已有书签，将跳过。'}</p> : null}
       <div className="actions"><button className="button primary" disabled={busy} onClick={() => void perform(async () => {
         const result = await act<{ skippedPlugins: string[] }>({ action: 'restore', path, commit: true });
         setPreview(null); await catalog.refresh(); await load();

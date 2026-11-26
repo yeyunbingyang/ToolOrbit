@@ -3,14 +3,32 @@
 ## 项目结构
 
 - `src/` 存放 React、TypeScript 与样式，桌面端和 WebUI 共用界面。入口为 `src/main.tsx`，背景效果在 `src/effects/`，静态资源在 `public/`。
-- `src-tauri/src/` 存放 Rust 核心。资源登记见 `catalog.rs`，进程管理见 `runner.rs`，本机网页服务见 `web.rs`，CLI 入口在 `src-tauri/src/bin/`。单元测试与模块同文件。
-- `plugins/` 保存插件源码和 Manifest 接入说明，`scripts/Start.ps1` 负责 Windows 启动。需求和验收范围见[现行需求与路线图](docs/现行需求与路线图.md)。
-- 规划或整理插件目录、日志、调试产物及 EXE 输出时，使用[百工台项目目录规范 Skill](.agents/skills/baigong-project-layout/SKILL.md)。
+- `src-tauri/core/src/` 存放共用 Rust 核心。资源登记见 `catalog.rs`，进程管理见 `runner.rs`，本机网页服务见 `web.rs`。Tauri 和 CLI 入口在 `src-tauri/src/`，独立 WebUI 开发后端入口在 `src-tauri/core/src/bin/`。单元测试与模块同文件。
+- `plugins/` 保存插件源码和 Manifest 接入说明。根目录的 `ToolOrbit.bat` 打开综合菜单，启动、检查、安装和打包脚本统一放在 `script/`。需求和验收范围见[现行需求与路线图](docs/现行需求与路线图.md)。
+- 规划或整理插件目录、日志、调试产物及 EXE 输出时，使用[ToolOrbit项目目录规范 Skill](.agents/skills/toolorbit-project-layout/SKILL.md)。
+
+## 插件 Git 管理
+
+- 固定插件统一放在 `plugins/public/<项目名>/`，直接使用主仓库 Git。根目录 `.gitignore` 仅放行该固定插件目录。
+- 私有插件放在 `plugins/private/<项目名>/`，由独立私有 Git 仓库管理。主仓库忽略 `plugins/private/`。旧位置 `plugins/<项目名>/` 仍可扫描。
+- 私有插件汇总仓库以 `plugins/private/` 为仓库根，远端为 `git@github.com:yeyunbingyang/toolorbit-plugins-private.git`（SSH）。在仓库根用 `git -C plugins/private pull` / `git -C plugins/private push`，不要在主仓库内提交私有插件。
+- 私有仓库只提交源码与配置。`data/`、`.runtime/`、`.dev/`、虚拟环境、`node_modules`、构建产物、`*.sqlite3`、日志和凭据按 `plugins/private/.gitignore` 排除，新增插件时沿用同一套规则。
+- 纳入私有仓库的插件若已有独立 `.git`，先备份该目录再移除，避免 Git 把整个插件记录为无历史的 gitlink。
+
+## 插件必备文档
+
+每个插件的根目录必须包含 `AGENTS.md`、`DESIGN.md`、`COMPONENTS.md` 和 `PRD.md`。创建、接入和维护插件时按[插件必备文档](plugins/README.md#插件必备文档)核对内容、链接和变更同步。
 
 ## 插件命名
 
-- 插件目录、根目录综合 BAT 的文件主名和百工台显示名统一采用 `功能方向-项目名`。功能方向用小写英文，如图片 `image`、音频 `audio`、网盘 `drive`。项目名沿用正式大小写和内部连字符，省略 `-Lab-verify` 等实验后缀。
+- 采集插件按主要内容选择小写英文前缀，见[采集方向前缀](plugins/README.md#采集方向前缀)。
+
+- 插件目录、根目录综合 BAT 的文件主名和ToolOrbit显示名统一采用 `功能方向-项目名`。功能方向用小写英文，如图片 `image`、音频 `audio`、网盘 `drive`。项目名沿用正式大小写和内部连字符，省略 `-Lab-verify` 等实验后缀。
 - 例如 `image-VisualAtlas` 的综合入口是 `image-VisualAtlas.bat`。插件改名时沿用已有内部 ID，以保留排序和运行记录。
+
+## 插件进程生命周期
+
+插件独立启动的本机服务必须与终端同生命周期：用作业对象（`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`）托管服务进程，关闭终端即结束整棵进程树；启动前按端口和命令行特征清理本插件的残留实例；提供 `script/stop-webui` 与综合菜单停止入口。不要只依赖 `taskkill /T`、`finally` 或按进程名通杀。WebUI 插件默认端口集中登记在 28700–28779，备用池为 28780–28799。窗口打开预检，启动前复检。自动模式避让系统动态范围、排除区间和活动端口，显式端口按指定值绑定。规范与验收见[插件脚本规范](.agents/skills/toolorbit-project-layout/references/plugin-scripts.md#进程生命周期)。
 
 ## 构建与开发
 
@@ -22,7 +40,8 @@
 | `npm run tauri dev` | 启动 Vite 和桌面开发窗口 |
 | `npm run build` | 执行 TypeScript 类型检查并构建前端 |
 | `npm run tauri build -- --no-bundle` | 生成发布版 EXE。去掉 `--no-bundle` 可生成安装包 |
-| `.\start.bat` / `.\start-web.bat` | 打开发布版桌面端或 WebUI，网页服务监听 `127.0.0.1:1421` |
+| `.\ToolOrbit.bat` | 打开综合菜单 |
+| `.\script\start.bat` / `.\script\start.bat -Web` | 从当前源码启动桌面端或 WebUI，网页服务监听 `127.0.0.1:1421` |
 
 ## 代码风格
 
@@ -38,7 +57,7 @@ TSX 缩进 2 空格，React 组件用 `PascalCase`，函数和变量用 `camelCa
 
 ## 测试
 
-运行 `cargo test --manifest-path src-tauri/Cargo.toml --bins`。Rust 测试放在 `#[cfg(test)]` 模块，测试名描述可观察行为，例如 `windows_arguments_preserve_quotes_and_final_backslashes`。改动共用界面或命令时，在 Windows 上走一遍相关桌面和 WebUI 流程。用临时数据目录验证写入及恢复操作。
+运行 `cargo test --manifest-path src-tauri/Cargo.toml --workspace --lib --bins`。Rust 测试放在 `#[cfg(test)]` 模块，测试名描述可观察行为，例如 `windows_arguments_preserve_quotes_and_final_backslashes`。改动共用界面或命令时，在 Windows 上走一遍相关桌面和 WebUI 流程。用临时数据目录验证写入及恢复操作。
 
 ## 提交与拉取请求
 

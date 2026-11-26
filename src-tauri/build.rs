@@ -17,7 +17,12 @@ fn main() {
             "catalog",
             "runtime",
             "assets",
+            "baidu",
+            "privacy",
+            "system_metrics",
+            "detect_environment",
+            "bookmarks",
         ]),
     ))
-    .expect("百工台权限配置无效");
+    .expect("ToolOrbit 权限配置无效");
 }

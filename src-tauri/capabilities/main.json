@@ -1,6 +1,6 @@
 {
-  "identifier": "baigong-main",
-  "description": "仅百工台主窗口可以访问本地管理命令",
+  "identifier": "toolorbit-main",
+  "description": "仅ToolOrbit主窗口可以访问本地管理命令",
   "webviews": [
     "main"
   ],
@@ -20,6 +20,11 @@
     "allow-set-background",
     "allow-catalog",
     "allow-runtime",
-    "allow-assets"
+    "allow-assets",
+    "allow-baidu",
+    "allow-privacy",
+    "allow-system-metrics",
+    "allow-detect-environment",
+    "allow-bookmarks"
   ]
 }

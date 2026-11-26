@@ -5,12 +5,26 @@ src-tauri/gen/
 *.local
 *.log
 /.runtime/
+/data/
+/.dev/
 /.workbuddy/
 
-# 插件源码随主仓库上传用于测试；本地环境、凭据与缓存不入库
-/plugins/*/venv*/
-/plugins/*/__pycache__/
-/plugins/*/*.pyc
-/plugins/*/config.ini
-/plugins/*/.git/
-/plugins/*/.vscode/
+# public 随主仓库管理，private 与旧位置的插件由独立仓库管理
+/plugins/*/
+!/plugins/public/
+
+# 固定插件的本地数据、环境、缓存和凭据
+/plugins/public/**/data/
+/plugins/public/**/.runtime/
+/plugins/public/**/.dev/
+/plugins/public/**/venv*/
+/plugins/public/**/.venv/
+/plugins/public/**/__pycache__/
+/plugins/public/**/.cache/
+/plugins/public/**/.pytest_cache/
+/plugins/public/**/*.pyc
+/plugins/public/**/.env
+/plugins/public/**/.env.*
+!/plugins/public/**/.env.example
+/plugins/public/**/config.ini
+/plugins/public/**/manifest.json.bak

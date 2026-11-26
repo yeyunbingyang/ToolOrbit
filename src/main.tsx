@@ -1,22 +1,41 @@
 import { invoke as invokeDesktop, isTauri } from '@tauri-apps/api/core';
-import { ArrowRight, Check, ChevronRight, FolderOpen, Layers3, LayoutDashboard, Palette, Play, Plug, Square, Terminal, X } from 'lucide-react';
+import { Activity, ArrowRight, Bookmark, Check, ChevronRight, FileText, FolderOpen, Layers3, LayoutDashboard, Palette, Play, Plug, Sparkles, Square, Terminal, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Background, defaultTheme, themes, themeStyle, useQuiet } from './backgrounds';
 import './style.css';
-import { CatalogOverview, CatalogPage, CatalogSettings, useCatalog } from './catalog';
+import { CatalogOverview, CatalogPage, CatalogSettings, useCatalog, type Entry } from './catalog';
 import { activeForEntry, baiduPluginName, isRunning, LaunchDialog, LogsPage, ProcessPage, ProfilePage, useRuntime } from './running';
 import { BackupSettings, SkillsPage } from './assets';
 import { PluginDesktop, type PluginTab } from './plugin-desktop';
+import { BookmarksPage } from './bookmarks';
+import { EnvironmentPage } from './environment';
+import { PrivacySettings } from './privacy-settings';
+import { privacyToken, setPrivacyToken } from './privacy-session';
 
 const desktop = isTauri();
-const web = !desktop && window.location.origin === 'http://127.0.0.1:1421';
+const webDev = import.meta.env.DEV && import.meta.env.MODE === 'webui' &&
+  window.location.protocol === 'http:' && window.location.hostname === '127.0.0.1';
+const web = !desktop && (webDev || window.location.origin === 'http://127.0.0.1:1421');
 const connected = desktop || web;
 
 async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  const baiduActions: Record<string, string> = {
+    plugin_status: 'status', git_status: 'git', inspect_start: 'inspect', start_plugin: 'start',
+    open_plugin_browser: 'open_browser', plugin_logs: 'logs', stop_plugin: 'stop',
+    restart_plugin: 'restart', force_stop: 'force_stop', open_plugin_location: 'open_location',
+  };
+  if (baiduActions[command]) {
+    args = { action: { action: baiduActions[command], ...args } };
+    command = 'baidu';
+  }
+  if (['runtime', 'assets', 'baidu', 'set_plugin_view', 'system_metrics'].includes(command)) {
+    args = { ...args, privacyToken: privacyToken() };
+  }
   if (desktop) return invokeDesktop<T>(command, args);
   const action = args?.action as { action?: string } | undefined;
-  const route = command === 'catalog' && action?.action === 'import' ? '/api/catalog/import'
+  const route = command === 'bookmarks' ? '/api/bookmarks'
+    : command === 'catalog' && action?.action === 'import' ? '/api/catalog/import'
     : command === 'assets' && action?.action === 'save_plugin_config' ? '/api/plugin/config' : '/api/command';
   const response = await fetch(route, {
     method: 'POST',
@@ -28,7 +47,7 @@ async function invoke<T>(command: string, args?: Record<string, unknown>): Promi
   return result;
 }
 
-type Page = 'overview' | 'software' | 'folders' | 'projects' | 'processes' | 'developer' | 'logs' | 'skills' | 'plugins' | 'appearance';
+type Page = 'overview' | 'software' | 'folders' | 'bookmarks' | 'projects' | 'processes' | 'environment' | 'developer' | 'logs' | 'skills' | 'plugins' | 'appearance';
 type PluginState = 'offline' | 'missing' | 'blocked' | 'online' | 'external' | 'stopping' | 'unreachable';
 type Status = {
   project: string;
@@ -47,13 +66,13 @@ const labels: Record<PluginState, string> = {
 const pages = [
   { id: 'overview', label: '概览', icon: LayoutDashboard },
   { id: 'software', label: '软件', icon: Layers3 },
-  { id: 'projects', label: '项目', icon: FolderOpen },
   { id: 'folders', label: '文件夹', icon: FolderOpen },
-  { id: 'processes', label: '进程管理', icon: Play },
-  { id: 'skills', label: '技能', icon: Layers3 },
+  { id: 'bookmarks', label: '浏览器书签', icon: Bookmark },
   { id: 'plugins', label: '插件', icon: Plug },
-  { id: 'developer', label: '开发者', icon: Terminal },
-  { id: 'logs', label: '日志', icon: Terminal },
+  { id: 'skills', label: '技能', icon: Sparkles },
+  { id: 'processes', label: '进程管理', icon: Activity },
+  { id: 'environment', label: '环境监测', icon: Activity },
+  { id: 'logs', label: '日志', icon: FileText },
   { id: 'appearance', label: '设置', icon: Palette },
 ] as const;
 
@@ -126,9 +145,59 @@ const releaseNative = (id: string) => { void updatePluginView(id, null, undefine
 
 function App() {
   const [page, setPage] = useState<Page>('overview');
+  useEffect(() => {
+    let active = true;
+    let revision: number | null = null;
+    const check = async () => {
+      const token = privacyToken();
+      if (!connected || document.hidden) return;
+      try {
+        const status = await invoke<{ unlocked: boolean; revision: number }>('privacy', { action: { action: 'status', token } });
+        if (!active) return;
+        if (revision !== null && revision !== status.revision) {
+          window.dispatchEvent(new Event('privacy-protection-change'));
+          setPrivacyToken(privacyToken());
+        }
+        revision = status.revision;
+        if (token && !status.unlocked && privacyToken() === token) setPrivacyToken(null);
+      } catch {
+        if (active && token && privacyToken() === token) setPrivacyToken(null);
+      }
+    };
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    void check();
+    const timer = window.setInterval(() => void check(), 1000);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', check); document.removeEventListener('visibilitychange', check); };
+  }, []);
   const [pluginTabs, setPluginTabs] = useState<PluginTab[]>([]);
   const [activePlugin, setActivePlugin] = useState('');
   const [showPluginControls, setShowPluginControls] = useState(false);
+  const [privacyRevision, setPrivacyRevision] = useState(0);
+  const [pluginSpace, setPluginSpace] = useState<'public' | 'private'>('public');
+  useEffect(() => {
+    let hadToken = Boolean(privacyToken());
+    const changed = () => {
+      const hasToken = Boolean(privacyToken());
+      setPrivacyRevision(value => value + 1);
+      if (hadToken && !hasToken) {
+        setPluginTabs([]);
+        setActivePlugin('');
+        setShowPluginControls(false);
+        if (desktop) void updatePluginView(null, null).catch(() => {});
+      }
+      hadToken = hasToken;
+    };
+    window.addEventListener('privacy-session-change', changed);
+    const protectionChanged = () => {
+      setPluginTabs([]);
+      setActivePlugin('');
+      setShowPluginControls(false);
+      if (desktop) void updatePluginView(null, null).catch(() => {});
+    };
+    window.addEventListener('privacy-protection-change', protectionChanged);
+    return () => { window.removeEventListener('privacy-session-change', changed); window.removeEventListener('privacy-protection-change', protectionChanged); };
+  }, []);
   const currentTab = pluginTabs.find(tab => tab.id === activePlugin);
   const pluginVisible = Boolean(currentTab) || page === 'plugins';
   const viewPage = currentTab ? 'plugin-tab' : page;
@@ -138,43 +207,93 @@ function App() {
   }
   const [theme, setTheme] = useState(defaultTheme.id);
   const [status, setStatus] = useState<Status | null>(null);
+  const [showBaiduOverview, setShowBaiduOverview] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void invoke<{ order: string[] }>('assets', { action: { action: 'plugin_layout' } }).then(value => {
+      if (active) setShowBaiduOverview(value.order.includes('baidu-pan-transfers') && !privacyToken());
+    }).catch(() => { if (active) setShowBaiduOverview(false); });
+    return () => { active = false; };
+  }, [privacyRevision]);
   const [error, setError] = useState('');
   const [statusError, setStatusError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [savingTheme, setSavingTheme] = useState(false);
   const [webStopped, setWebStopped] = useState(false);
+  const [coreReady, setCoreReady] = useState(false);
   const [catalogQuery, setCatalogQuery] = useState('');
+  const [skillCount, setSkillCount] = useState<number | null>(null);
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [profileResource, setProfileResource] = useState('');
   const catalogSearch = useRef<HTMLInputElement>(null);
   const catalog = useCatalog(invoke, connected && !webStopped, page);
   const runtime = useRuntime(invoke, connected && !webStopped, pluginVisible ? 'plugins' : page);
+  useEffect(() => {
+    if (!connected || webStopped || page !== 'overview') return;
+    let active = true;
+    void invoke<{ rows: { client: string | null }[] }>('assets', { action: { action: 'skill_library', request: { action: 'list' } } })
+      .then(value => { if (active) setSkillCount(value.rows.filter(row => !row.client).length); })
+      .catch(() => { if (active) setSkillCount(null); });
+    return () => { active = false; };
+  }, [page, webStopped]);
+  function openEntry(entry: Entry) {
+    if (!entry.available) { setCatalogQuery(entry.name); navigate(entry.kind === 'folder' ? 'folders' : 'software'); return; }
+    if (entry.kind === 'folder') {
+      void perform('打开目录', async () => { await catalog.act({ action: 'open_folder', id: entry.id }); });
+      return;
+    }
+    const profiles = runtime.profiles.filter(item => item.profile.resourceId === entry.id);
+    if (entry.kind === 'project' || profiles.length > 1) {
+      setProfileResource(entry.id); navigate(entry.kind === 'project' ? 'projects' : 'developer'); return;
+    }
+    void perform('启动软件', async () => { await runtime.launch(profiles[0]?.id ?? entry.id); await catalog.refresh(); });
+  }
+  function stopRun(id: string) {
+    void perform('停止软件', async () => {
+      await runtime.act({ action: 'stop', id, force: false });
+      await runtime.refresh();
+    });
+  }
+  function stopEntry(entry: Entry) {
+    if (runtime.profiles.filter(item => item.profile.resourceId === entry.id).length > 1) {
+      setProfileResource(entry.id); navigate('developer'); return;
+    }
+    const running = activeForEntry(runtime, entry);
+    if (running) stopRun(running.id);
+  }
   const [logId, setLogId] = useState('');
   const quiet = useQuiet();
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        navigate('overview');
+        if (currentTab && window.innerWidth <= 900) navigate('overview');
         window.requestAnimationFrame(() => catalogSearch.current?.focus());
       }
     }
     window.addEventListener('keydown', focusSearch);
     return () => window.removeEventListener('keydown', focusSearch);
-  }, []);
+  }, [currentTab]);
 
   const refresh = useCallback(async () => {
     if (!connected) return;
     try {
       const result = await invoke<Status>('plugin_status');
       setStatus(result);
+      setCoreReady(true);
       setStatusError('');
-    } catch (failure) { setStatusError(displayError(failure)); }
+    } catch (failure) {
+      const message = displayError(failure);
+      if (message.includes('隐私空间已锁定')) { setStatus(null); setStatusError(''); }
+      else { setCoreReady(false); setStatusError(message); }
+    }
   }, []);
 
   useEffect(() => {
     if (!connected || webStopped) return;
     let alive = true;
-    invoke<string>('background').then(value => { if (alive) setTheme(value); }).catch(failure => {
-      if (alive) setError(displayError(failure));
+    invoke<string>('background').then(value => { if (alive) { setTheme(value); setCoreReady(true); } }).catch(failure => {
+      if (alive) { setCoreReady(false); setError(displayError(failure)); }
     });
     let timer = 0;
     const poll = async () => {
@@ -224,11 +343,11 @@ function App() {
     finally { setBusy(null); }
   }
 
-  if (webStopped) return <main className="content"><h1>百工台网页服务已关闭</h1><p>再次使用时，请运行 start-web.bat。</p></main>;
+  if (webStopped) return <main className="content"><h1>ToolOrbit 网页服务已关闭</h1><p>再次使用时，请打开 ToolOrbit.bat 并选择对应的 WebUI 启动项。</p></main>;
 
-  return <div className={currentTab ? 'app plugin-tab-active' : 'app'}>
+  return <div className={`app${currentTab ? ' plugin-tab-active' : ''}${pluginTabs.length ? ' has-plugin-tabs' : ''}`}>
     <Background id={theme} animated={!quiet && !pluginVisible} />
-    <nav className="plugin-tabs" aria-label="插件标签">
+    <nav className="plugin-tabs" aria-label="插件标签" hidden={!pluginTabs.length}>
       <button type="button" className="button" aria-pressed={page === 'plugins' && !activePlugin}
         onClick={() => { setPage('plugins'); setActivePlugin(''); }}>插件桌面</button>
       {pluginTabs.map(tab => <div key={tab.id} className="plugin-tab">
@@ -241,75 +360,83 @@ function App() {
       </div>)}
     </nav>
     <aside className="sidebar">
-      <div className="brand">
-        <img className="brand-mark" src="/assets/baigong-logo.png" width={36} height={36} alt="" />
-        <strong>百工台</strong><span className="brand-en">Baigong</span>
-      </div>
+      <div className="brand"><img className="brand-mark" src="/assets/toolorbit-logo.png" alt="ToolOrbit" /></div>
       <nav aria-label="主导航">
-        {pages.map(item => <button key={item.id} className={viewPage === item.id ? 'nav-link current' : 'nav-link'}
-          aria-current={viewPage === item.id ? 'page' : undefined} onClick={() => { navigate(item.id); setError(''); setCatalogQuery(''); }}>
-          <item.icon size={17} strokeWidth={1.7} />{item.label}
-        </button>)}
+        {pages.map(item => <div key={item.id}>
+          {item.id === 'overview' || item.id === 'skills' || item.id === 'processes' ? <div className="nav-group-label">{item.id === 'overview' ? '工作区' : item.id === 'skills' ? '智能工具' : '系统'}</div> : null}
+          <button className={viewPage === item.id ? 'nav-link current' : 'nav-link'} title={item.label} aria-label={item.label}
+            aria-current={viewPage === item.id ? 'page' : undefined} onClick={() => { navigate(item.id); setError(''); setCatalogQuery(''); }}>
+            <item.icon size={17} strokeWidth={1.7} /><span>{item.label}</span>
+          </button>
+        </div>)}
       </nav>
-      {web ? <button className="nav-link" disabled={Boolean(busy) || savingTheme} onClick={() => void stopWeb()}>
-        <Square size={17} />{busy === '正在关闭网页服务' ? '正在退出服务…' : '退出服务'}
+      {web ? <button className="nav-link" aria-label="退出服务" title="退出服务" disabled={Boolean(busy) || savingTheme} onClick={() => void stopWeb()}>
+        <Square size={17} /><span>{busy === '正在关闭网页服务' ? '正在退出服务…' : '退出服务'}</span>
       </button> : null}
       <div className="sidebar-footer"><span />本机工作区</div>
     </aside>
 
     <div className="workspace">
       <header className="topbar">
-        <span>工作区</span><ChevronRight size={14} /><strong>{currentTab?.name || pages.find(item => item.id === page)?.label}</strong>
+        <span>{['skills'].includes(page) ? '智能工具' : ['processes', 'environment', 'developer', 'logs', 'appearance'].includes(page) ? '系统' : '工作区'}</span><ChevronRight size={14} /><strong>{currentTab?.name || pages.find(item => item.id === page)?.label || (profileResource ? '启动配置' : '命令检查')}</strong>
         {currentTab ? <button type="button" className="button plugin-controls-toggle" aria-pressed={showPluginControls}
           onClick={() => setShowPluginControls(current => !current)}>插件控制</button> : null}
         {activePluginRun ? <button type="button" className="button" disabled={Boolean(busy) || activePluginRun.state === 'stopping'}
           onClick={() => void stopActivePlugin()}>{busy === '正在退出插件服务' || activePluginRun.state === 'stopping' ? '正在退出服务…' : '退出服务'}</button> : null}
+        <form className="topbar-search" onSubmit={event => { event.preventDefault(); setCatalogQuery(globalSearch); navigate('software'); }}>
+          <input ref={catalogSearch} aria-label="全局搜索" placeholder="搜索软件、资源..." value={globalSearch} onChange={event => setGlobalSearch(event.target.value)} /><kbd>Ctrl K</kbd>
+        </form>
+        <div className="topbar-profile"><span>TO</span><div><strong>本地工作区</strong><small>个人环境</small></div></div>
       </header>
       <main className={`content ${pluginVisible ? 'plugins' : viewPage}`} id="main-content">
         {error || statusError ? <div className="feedback" role="alert">{error || statusError}<button className="icon-button"
           onClick={() => { setError(''); setStatusError(''); }} aria-label="关闭提示"><X size={16} /></button></div> : null}
         {viewPage === 'overview' ? <>
           <section className="overview-title">
-            <h1>工作区概览</h1>
-            <p>查找收藏的软件、文件夹和本机插件。</p>
+            <div><span>个人工具工作区</span>
+              <h1>欢迎使用 ToolOrbit</h1>
+              <p>把你的软件和 AI 资源集中在一个工作空间。</p></div>
+            <div className="overview-connection"><span className={coreReady && !webStopped ? 'online' : ''}>{coreReady && !webStopped ? '● 本地核心就绪' : '● 本地核心未连接'}</span><span>数据 · 本地</span></div>
           </section>
-          <CatalogOverview catalog={catalog} openPage={navigate} setQuery={setCatalogQuery} focusRef={catalogSearch} />
-          {runtime.runs.some(isRunning) ? <section className="glass catalog-panel catalog-tools">
-            <div className="section-header"><h2>正在运行</h2><button className="button" onClick={() => navigate('processes')}>运行管理</button></div>
-            <p>{runtime.runs.filter(isRunning).map(run => run.label).join('、')}</p>
-          </section> : null}
-          <section className="glass overview-card">
-            <div className="section-header"><h2>百工台插件</h2><button className="text-button" onClick={() => navigate('plugins')}>管理插件 <ArrowRight size={15} /></button></div>
+          <div className="overview-stats">
+            <div className="glass overview-stat"><div><span>已登记软件</span><strong>{catalog.entries.filter(entry => entry.kind !== 'folder').length}</strong></div><i><Layers3 size={19} /></i></div>
+            <div className="glass overview-stat"><div><span>运行中进程</span><strong>{runtime.runs.filter(isRunning).length}</strong></div><i><Play size={19} /></i></div>
+            <div className="glass overview-stat"><div><span>技能库</span><strong>{skillCount ?? '—'}</strong></div><i><Sparkles size={19} /></i></div>
+            <div className="glass overview-stat"><div><span>收藏资源</span><strong>{catalog.entries.filter(entry => entry.favorite).length}</strong></div><i><Bookmark size={19} /></i></div>
+          </div>
+          <CatalogOverview catalog={catalog} openPage={navigate} setQuery={setCatalogQuery} search={globalSearch} openEntry={openEntry}
+            multipleProfiles={entry => runtime.profiles.filter(item => item.profile.resourceId === entry.id).length > 1}
+            running={entry => Boolean(activeForEntry(runtime, entry))} stop={stopEntry}
+            runningItems={runtime.runs.filter(isRunning).map(run => ({ id: run.id, label: run.label, stopping: run.state === 'stopping' }))}
+            stopRun={stopRun} busy={Boolean(busy)} openProcesses={() => navigate('processes')} />
+          {showBaiduOverview ? <section className="glass overview-card">
+            <div className="section-header"><h2>插件</h2><button className="text-button" onClick={() => navigate('plugins')}>管理插件 <ArrowRight size={15} /></button></div>
             <button className="plugin-row" onClick={() => navigate('plugins')}>
               <PluginMark /><span><strong>{baiduPluginName}</strong><small>批量转存与分享</small></span><StateLabel status={status} /><ChevronRight size={16} />
             </button>
-          </section>
+          </section> : null}
         </> : null}
 
         {viewPage === 'software' || viewPage === 'folders' ? <>
           <CatalogPage key={viewPage} catalog={catalog} folder={viewPage === 'folders'} query={catalogQuery} setQuery={setCatalogQuery}
+            multipleProfiles={entry => runtime.profiles.filter(item => item.profile.resourceId === entry.id).length > 1}
+            configure={entry => { setProfileResource(entry.id); navigate(entry.kind === 'project' ? 'projects' : 'developer'); }}
             scanExecutables={path => runtime.act({ action: 'scan', path, exe_only: true })}
-            launch={entry => {
-              const profiles = runtime.profiles.filter(item => item.profile.resourceId === entry.id);
-              if (profiles.length > 1) navigate('developer');
-              else void perform('启动软件', () => runtime.launch(profiles[0]?.id ?? entry.id));
-            }}
+            launch={openEntry}
             running={entry => Boolean(activeForEntry(runtime, entry))}
-            stop={entry => {
-              const running = activeForEntry(runtime, entry);
-              if (running) void perform('停止软件', async () => {
-                await runtime.act({ action: 'stop', id: running.id, force: false });
-                await runtime.refresh();
-              });
-            }} />
+            stop={stopEntry} />
         </> : null}
-        {viewPage === 'projects' || viewPage === 'developer' ? <ProfilePage key={viewPage} catalog={catalog} runtime={runtime} projects={viewPage === 'projects'} /> : null}
-        {viewPage === 'processes' ? <ProcessPage runtime={runtime} showLogs={id => { setLogId(id); navigate('logs'); }} /> : null}
+        {viewPage === 'projects' || viewPage === 'developer' ? <button className="button" onClick={() => { navigate(profileResource ? 'software' : 'environment'); setProfileResource(''); }}>{profileResource ? '返回软件' : '返回环境监测'}</button> : null}
+        {viewPage === 'projects' || viewPage === 'developer' ? <ProfilePage key={`${viewPage}-${profileResource}`} catalog={catalog} runtime={runtime} projects={viewPage === 'projects'} resourceId={profileResource || undefined} /> : null}
+        {viewPage === 'processes' ? <ProcessPage runtime={runtime} invoke={invoke} showLogs={id => { setLogId(id); navigate('logs'); }} /> : null}
+        {viewPage === 'bookmarks' ? <BookmarksPage invoke={invoke} /> : null}
+        {viewPage === 'environment' ? <EnvironmentPage invoke={invoke} openDeveloper={() => { setProfileResource(''); navigate('developer'); }} /> : null}
         {viewPage === 'logs' ? <LogsPage runtime={runtime} invoke={invoke} id={logId} select={setLogId} /> : null}
         {viewPage === 'skills' ? <SkillsPage invoke={invoke} /> : null}
 
         <div className={currentTab ? 'plugin-tab-content' : undefined} hidden={!pluginVisible}>
-          {(pluginVisible || pluginTabs.length > 0) ? <PluginDesktop invoke={invoke} runtime={runtime}
+          {(pluginVisible || pluginTabs.length > 0) ? <PluginDesktop key={privacyRevision} invoke={invoke} runtime={runtime}
+            space={pluginSpace} setSpace={setPluginSpace}
             baidu={status} refreshBaidu={refresh} tabs={pluginTabs} activeTab={activePlugin}
             visible={pluginVisible} desktop={desktop} showControls={showPluginControls}
             onOpen={tab => {
@@ -323,11 +450,14 @@ function App() {
 
         {viewPage === 'appearance' ? <>
           <h1>设置</h1>
+          <p className="settings-description">工作区目录、数据存储与隐私选项。</p>
+          {desktop ? <a className="button" href="http://127.0.0.1:1421/" target="_blank" rel="noreferrer">打开 WebUI</a> : null}
           <CatalogSettings catalog={catalog} />
+          <PrivacySettings invoke={invoke} />
           <BackupSettings invoke={invoke} catalog={catalog} />
           <div className="glass appearance-panel">
-            <div className="section-header"><div><h2>外观</h2><p>选择百工台背景。</p></div></div>
-            <div className="theme-grid" aria-label="百工台背景">
+            <div className="section-header"><div><h2>外观</h2><p>选择 ToolOrbit 背景。</p></div></div>
+            <div className="theme-grid" aria-label="ToolOrbit 背景">
               {themes.map(item => <button key={item.id} className="theme-card" aria-pressed={theme === item.id}
                 title={item.original} disabled={savingTheme} onClick={() => void chooseTheme(item.id)}>
                 <span className="theme-thumb" style={themeStyle(item)} aria-hidden="true"><Check size={16} /></span>
@@ -343,5 +473,3 @@ function App() {
 }
 
 createRoot(document.getElementById('root')!).render(<App />);
-
-

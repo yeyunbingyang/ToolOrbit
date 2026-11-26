@@ -1,10 +1,11 @@
 {
-  "name": "baigong",
+  "name": "toolorbit",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
+    "dev:webui": "vite --mode webui --host 127.0.0.1 --port 1422",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri"
   },

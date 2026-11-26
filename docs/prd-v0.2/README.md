@@ -1,6 +1,6 @@
 # Baigong（原 AI Global Workbench）· PRD v0.2 + HTML Prototype
 
-> 历史需求稿，正文沿用当时的产品名与示例路径；现行产品名为「百工台 · Baigong」。
+> 历史需求稿，正文沿用当时的产品名与示例路径；现行产品名为「ToolOrbit」。
 
 ## Files
 - `PRD_v0.2.md` — editable Markdown requirements document. The user-provided AuraDEX UI reference is embedded via `assets/ui_reference.png`.

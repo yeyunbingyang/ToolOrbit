@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "百工台",
+  "productName": "ToolOrbit",
   "version": "0.1.0",
-  "identifier": "local.mytools.baigong",
+  "identifier": "local.mytools.toolorbit",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -14,7 +14,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "百工台",
+        "title": "ToolOrbit",
         "width": 1220,
         "height": 800,
         "minWidth": 760,
@@ -23,7 +23,7 @@
     ],
     "security": {
       "capabilities": [
-        "baigong-main"
+        "toolorbit-main"
       ],
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; font-src 'self'; object-src 'none'; base-uri 'self'"
     }

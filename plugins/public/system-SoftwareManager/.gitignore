@@ -1,0 +1,12 @@
+
+# 本机运行与调试产物
+.runtime/
+.dev/
+
+# 软件资料库和本地运行数据
+/software-manager/
+/未归档/
+/.software-manager/storage/
+/.software-manager/trash/
+/.software-manager/plans/
+/.software-manager/.playwright-cli/

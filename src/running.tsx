@@ -42,12 +42,19 @@ export function useRuntime(invoke: Invoke, enabled: boolean, page: string) {
   const [error, setError] = useState('');
   const [launchRequest, setLaunchRequest] = useState<LaunchRequest | null>(null);
   const launching = useRef(false);
+  const refreshSequence = useRef(0);
   const act = useCallback(<T,>(action: Record<string, unknown>) => invoke<T>('runtime', { action }), [invoke]);
   const refresh = useCallback(async () => {
     if (!enabled) return;
-    try { setData(await act<RunList>({ action: 'list' })); setError(''); }
-    catch (failure) { setError(display(failure)); }
+    const sequence = ++refreshSequence.current;
+    try { const result = await act<RunList>({ action: 'list' }); if (sequence === refreshSequence.current) { setData(result); setError(''); } }
+    catch (failure) { if (sequence === refreshSequence.current) setError(display(failure)); }
   }, [act, enabled]);
+  useEffect(() => {
+    const changed = () => { setData({ profiles: [], runs: [] }); void refresh(); };
+    window.addEventListener('privacy-session-change', changed);
+    return () => window.removeEventListener('privacy-session-change', changed);
+  }, [refresh]);
   useEffect(() => {
     if (!enabled || !['overview', 'software', 'projects', 'developer', 'processes', 'logs', 'plugins'].includes(page)) return;
     void refresh();
@@ -109,8 +116,8 @@ function freshProfile(resourceId: string): Profile {
   return { resourceId, name: '', adapter: 'exe', entry: '', runtime: '', directory: '', args: [], readyUrl: '', interactive: false };
 }
 
-export function ProfilePage({ catalog, runtime, projects }: { catalog: Catalog; runtime: Runtime; projects: boolean }) {
-  const resources = catalog.entries.filter(entry => entry.kind === (projects ? 'project' : 'file'));
+export function ProfilePage({ catalog, runtime, projects, resourceId }: { catalog: Catalog; runtime: Runtime; projects: boolean; resourceId?: string }) {
+  const resources = catalog.entries.filter(entry => entry.kind === (projects ? 'project' : 'file') && (!resourceId || entry.id === resourceId));
   const [editing, setEditing] = useState<{ id: string | null; profile: Profile } | null>(null);
   const [args, setArgs] = useState('');
   const [tool, setTool] = useState('');
@@ -130,8 +137,8 @@ export function ProfilePage({ catalog, runtime, projects }: { catalog: Catalog; 
   }
   const profile = editing?.profile;
   return <>
-    <h1>{projects ? '项目' : '开发者'}</h1>
-    {projects ? null : <form className="glass catalog-panel catalog-form" onSubmit={event => {
+    <h1>{resourceId ? '启动配置' : projects ? '项目' : '命令检查'}</h1>
+    {projects || resourceId ? null : <form className="glass catalog-panel catalog-form" onSubmit={event => {
       event.preventDefault();
       void perform(async () => {
         const found = await runtime.act<{ path: string; bytes: number; version?: string }>({ action: 'probe', path: tool });
@@ -193,9 +200,21 @@ export function ProfilePage({ catalog, runtime, projects }: { catalog: Catalog; 
   </>;
 }
 
-export function ProcessPage({ runtime, showLogs }: { runtime: Runtime; showLogs: (id: string) => void }) {
+export function ProcessPage({ runtime, showLogs, invoke }: { runtime: Runtime; showLogs: (id: string) => void; invoke: Invoke }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [metrics, setMetrics] = useState<{ cpuPercent: number | null; memoryUsed: number | null; memoryTotal: number | null; gpuPercent: number | null; gpuMemoryUsed: number | null; gpuMemoryTotal: number | null; processes: Record<string, { cpuPercent: number | null; memoryUsed: number | null; gpuPercent: number | null; gpuMemoryUsed: number | null }> } | null>(null);
+  useEffect(() => {
+    let active = true;
+    let timer = 0;
+    async function update() {
+      try { const value = await invoke<typeof metrics>('system_metrics'); if (active) setMetrics(value); }
+      catch { if (active) setMetrics(null); }
+      finally { if (active) timer = window.setTimeout(update, 2500); }
+    }
+    void update();
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [invoke]);
   async function operation(run: Run, action: 'stop' | 'force' | 'restart') {
     if (action === 'force' && !window.confirm(`强制结束「${run.label}」及其子进程？`)) return;
     setBusy(run.id); setError('');
@@ -218,17 +237,22 @@ export function ProcessPage({ runtime, showLogs }: { runtime: Runtime; showLogs:
       await runtime.refresh();
     } catch (failure) { setError(display(failure)); } finally { setBusy(''); }
   }
-  return <><h1>进程管理</h1>{error || runtime.error ? <p role="alert" className="feedback">{error || runtime.error}</p> : null}
-    <div className="catalog-list">{runtime.runs.length ? runtime.runs.map(run => <article key={run.id} className="glass catalog-panel">
-      <div className="section-header"><h2>{run.label}</h2><span className="state"><i />{stateLabels[run.state] || run.state}</span></div>
-      <p>{new Date(run.started * 1000).toLocaleString()}{run.pid ? ` · PID ${run.pid}` : ''}{run.exitCode !== null ? ` · 退出码 ${run.exitCode}` : ''}</p>
-      {run.detail ? <p>{run.detail}</p> : null}
-      <div className="actions"><button className="button" onClick={() => showLogs(run.id)}>运行日志</button>
-        {isRunning(run) ? <button className="button" disabled={run.state === 'stopping' || busy === run.id} onClick={() => void operation(run, 'stop')}>停止</button> : null}
-        {run.canForce ? <button className="button danger" disabled={busy === run.id} onClick={() => void operation(run, 'force')}>强制结束</button> : null}
-        <button className="button" disabled={Boolean(busy) || run.state === 'stopping'} onClick={() => void operation(run, 'restart')}>重启</button>
-      </div>
-    </article>) : <p className="glass catalog-panel">暂无运行记录。</p>}</div>
+  const percent = (value: number | null | undefined) => value == null ? '—' : `${value.toFixed(1)}%`;
+  const memory = (value: number | null | undefined, unit: 'GB' | 'MB') => value == null ? '—' : `${(value / (unit === 'GB' ? 1073741824 : 1048576)).toFixed(1)} ${unit}`;
+  const memoryPercent = metrics?.memoryUsed != null && metrics.memoryTotal ? metrics.memoryUsed / metrics.memoryTotal * 100 : null;
+  const cards = [
+    { label: 'CPU 使用率', value: metrics?.cpuPercent, detail: '整体处理器占用' },
+    { label: '内存使用率', value: memoryPercent, detail: `${memory(metrics?.memoryUsed, 'GB')} / ${memory(metrics?.memoryTotal, 'GB')}` },
+    { label: 'GPU 使用率', value: metrics?.gpuPercent, detail: `显存 ${memory(metrics?.gpuMemoryUsed, 'GB')} / ${memory(metrics?.gpuMemoryTotal, 'GB')}` },
+  ];
+  return <><h1>进程管理</h1><p className="process-description">系统资源与托管进程占用</p>{error || runtime.error ? <p role="alert" className="feedback">{error || runtime.error}</p> : null}
+    <div className="process-metrics">{cards.map(card => <section className="glass process-metric" key={card.label}><h2>{card.label}</h2><strong>{percent(card.value)}</strong><p>{card.detail}</p>{card.value == null ? <div className="process-meter unavailable" aria-hidden="true" /> : <div className="process-meter" role="meter" aria-label={card.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, card.value))}><span style={{ width: `${Math.max(0, Math.min(100, card.value))}%` }} /></div>}</section>)}</div>
+    <div className="section-header process-heading"><h2>托管进程</h2></div>
+    <div className="glass catalog-table-wrap"><table className="catalog-table process-table"><thead><tr><th>进程</th><th>PID</th><th>启动时间</th><th>CPU</th><th>内存</th><th>GPU</th><th>显存</th><th>状态</th><th>操作</th></tr></thead><tbody>{runtime.runs.length ? runtime.runs.map(run => <tr key={run.id}>
+      <td><strong>{run.label}</strong>{run.detail ? <small>{run.detail}</small> : null}{run.exitCode !== null ? <small>退出码 {run.exitCode}</small> : null}</td><td>{run.pid ?? '—'}</td><td>{new Date(run.started * 1000).toLocaleString()}</td>
+      <td>{percent(metrics?.processes[run.id]?.cpuPercent)}</td><td>{memory(metrics?.processes[run.id]?.memoryUsed, 'MB')}</td><td>{percent(metrics?.processes[run.id]?.gpuPercent)}</td><td>{memory(metrics?.processes[run.id]?.gpuMemoryUsed, 'MB')}</td><td><span className={`state ${run.state === 'running' ? 'online' : ['starting', 'stopping', 'lost'].includes(run.state) ? 'stopping' : run.state === 'failed' ? 'failed' : ''}`}><i />{stateLabels[run.state] || run.state}</span></td>
+      <td><div className="actions catalog-entry-actions"><button className="button" onClick={() => showLogs(run.id)}>运行日志</button>{isRunning(run) ? <button className="button" disabled={run.state === 'stopping' || busy === run.id} onClick={() => void operation(run, 'stop')}>停止</button> : null}{run.canForce ? <button className="button danger" disabled={busy === run.id} onClick={() => void operation(run, 'force')}>强制结束</button> : null}<button className="button" disabled={Boolean(busy) || run.state === 'stopping'} onClick={() => void operation(run, 'restart')}>重启</button></div></td>
+    </tr>) : <tr><td className="catalog-table-empty" colSpan={9}><span>暂无运行记录。</span></td></tr>}</tbody></table></div>
   </>;
 }
 
@@ -262,7 +286,7 @@ export function LogsPage({ runtime, invoke, id, select }: { runtime: Runtime; in
   function text(value: string) {
     return (query ? value.split('\n').filter(line => line.toLowerCase().includes(query.toLowerCase())).join('\n') : value) || '暂无匹配日志';
   }
-  return <><h1>日志</h1><div className="actions catalog-tools">
+  return <><h1>日志</h1><p className="process-description">统一查看标准输出、错误输出和运行记录。</p><div className="actions catalog-tools">
     <select aria-label="日志来源" value={source} onChange={event => {
       setSource(event.target.value); select(event.target.value === 'plugin' ? 'baidu' : '');
     }}><option value="all">所有来源</option><option value="managed">托管进程</option><option value="plugin">百度网盘</option></select>
@@ -274,7 +298,7 @@ export function LogsPage({ runtime, invoke, id, select }: { runtime: Runtime; in
     <label className="check-label"><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} />实时读取</label>
   </div>{error ? <p role="alert">{error}</p> : null}
     {id ? <div className="glass catalog-panel runtime-logs"><h2>{id === 'baidu' ? '插件服务' : '标准输出'}</h2><pre tabIndex={0}>{text(logs.stdout)}</pre>
-      <h2>{id === 'baidu' ? '依赖安装' : '标准错误'}</h2><pre tabIndex={0}>{text(logs.stderr)}</pre></div> : null}
+      <h2>{id === 'baidu' ? '依赖安装' : '标准错误'}</h2><pre tabIndex={0}>{text(logs.stderr)}</pre></div> : <div className="glass catalog-panel logs-empty">请选择运行实例查看日志。</div>}
   </>;
 }
 
