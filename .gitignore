@@ -13,6 +13,9 @@ src-tauri/gen/
 /plugins/*/
 !/plugins/public/
 
+# 由独立仓库 yeyunbingyang/yeyunby-designforge 管理
+/plugins/public/design-yeyunby-designforge/
+
 # 固定插件的本地数据、环境、缓存和凭据
 /plugins/public/**/data/
 /plugins/public/**/.runtime/
