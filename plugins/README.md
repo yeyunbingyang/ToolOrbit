@@ -190,6 +190,8 @@ ToolOrbit 插件必须提供可在工作区内打开的本机 WebUI。入口页�
 | 28710–28713 | GPT-SoVITS，28713 为主端口 |
 | 28714 | ACGYXJ VIP |
 | 28715 | DevEnvironmentRestore |
+| 28716 | yeyunby-designforge |
+| 28717 | archive-WebsiteCapture |
 | 28754 | GalgameDev |
 | 28765–28769 | Hanime1、VisualAtlas、FrameReview、百度网盘、SupJav，按顺序对应 |
 
