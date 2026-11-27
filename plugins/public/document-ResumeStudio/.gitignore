@@ -4,8 +4,8 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# Local resume seed may contain personal contact details and work history.
-resume-seed.json
+# Local resume data may contain personal contact details and work history.
+data/
 
 .runtime/
 

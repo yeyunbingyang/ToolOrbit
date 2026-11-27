@@ -61,7 +61,7 @@ test('本地服务在首选端口被占用时自动切换，并提供可由 Tool
     directive => directive.startsWith('frame-ancestors ')
   ), 'frame-ancestors http://127.0.0.1:*');
   assert.match(await response.text(), /HTML RESUME DESIGNER/);
-  assert.equal((await fetch(new URL("/resume-seed.json", url))).status, 404);
+  assert.equal((await fetch(new URL("/data/resume.json", url))).status, 404);
 });
 
 test('分页预览仅接受同源请求并生成 PDF', async t => {
