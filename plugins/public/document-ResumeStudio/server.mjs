@@ -14,11 +14,11 @@ const files = {
   '/': 'index.html', '/index.html': 'index.html', '/styles.css': 'styles.css', '/resume.css': 'resume.css',
   '/core.js': 'core.js', '/app.js': 'app.js',
   '/pagination.js': 'pagination.js', '/personal-files.js': 'personal-files.js',
-  '/sample-resume.json': 'sample-resume.json'
+  '/sample-resume.json': 'sample-resume.json', '/favicon.png': 'icon.png'
 };
 const types = {
   '.html': 'text/html;charset=utf-8', '.css': 'text/css;charset=utf-8',
-  '.js': 'application/javascript;charset=utf-8', '.json': 'application/json;charset=utf-8'
+  '.js': 'application/javascript;charset=utf-8', '.json': 'application/json;charset=utf-8', '.png': 'image/png'
 };
 
 function send(res, code, body, type = 'application/json;charset=utf-8') {

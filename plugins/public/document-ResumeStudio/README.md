@@ -1,5 +1,7 @@
 # Resume Studio V3.0 — HTML Resume Designer
 
+WebUI 标签页复用插件根目录的 `icon.png`（通过 `/favicon.png` 提供），不额外复制图标资源。
+
 Resume Studio V3.0 聚焦一件事：**制作高质量、可定制、可导出的 HTML 简历**。本版本移除了职业档案工作台、AI 求职实验室、投递追踪和独立数据中心，将简历内容编辑、模块设计、视觉样式、HTML 预览与导出集中到一个工作区。
 
 ## V3.0 主要升级

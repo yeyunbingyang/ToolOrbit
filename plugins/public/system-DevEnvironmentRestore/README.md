@@ -2,6 +2,8 @@
 
 Windows 开发环境快速备份 / 一键恢复工具。
 
+WebUI 在 `web/index.html` 内嵌开发环境恢复图标，不依赖额外静态文件，独立浏览器和 ToolOrbit 内嵌页都可直接显示。
+
 项目现在分为两层：
 
 ```text
