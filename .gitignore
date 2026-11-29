@@ -8,6 +8,7 @@ src-tauri/gen/
 /data/
 /.dev/
 /.workbuddy/
+/.impeccable/
 
 # public 随主仓库管理，private 与旧位置的插件由独立仓库管理
 /plugins/*/

@@ -1,0 +1,34 @@
+H3-Image 图像提示词 · Skill 分发包 v1.0
+========================================
+
+【这是什么】
+把 MiniMax H3 Image（33B 图像模型）官方两个 ComfyUI 模板里藏着的
+「提示词扩写器 PE 规范」抽出来，固化成一个可直接用的 Agent Skill。
+由 AI 直接写出等价的英文长 caption，不用加载那个约 7GB 的 PE 模型。
+
+【怎么装】
+把整个 H3-Image图像提示词 文件夹放进你的 skills 目录：
+  WorkBuddy : C://Users//<你的用户名>//.workbuddy//skills//
+  其他支持 SKILL.md 的 Agent : 各自的 skills 目录
+放好后重启 / 重新加载技能即可。纯文本，无依赖，不用安装任何包。
+
+【里面有什么】
+  SKILL.md                              技能主体（9 节：PE 说明 / T2I 六层骨架 /
+                                        Edit 三段式 / 官方案例 / 工作流对接 /
+                                        交付格式 / 自检 / 原文索引）
+  references\PE规范_文生图.txt            官方 T2I PE 任务提示词 15,823 字符
+  references\PE规范_图像编辑.txt          官方 Edit PE 任务提示词 38,449 字符
+  references\案例_毛绒狐狸海报.txt         官方手写长 caption 范例 3,308 字符
+  references\案例_系统提示与编辑指令.txt   两份 system_prompt + 出租车短指令 924 字符
+四份原文均从 ComfyUI 官方 workflow_templates 逐字符导出，未改写一字。
+包内自足：运行时不读取原始工作流 json，也不需要联网取资料。
+
+【怎么用】
+直接说「按 H3-Image 写一张 XX 图」，AI 给出一段可直接粘进 ComfyUI
+prompt 框的英文 caption；把 Enable PE? / enable_PE 保持 False。
+工作流用 ComfyUI 自带的 MiniMax H3 Image 文生图 / 图像编辑模板。
+
+【注意】
+本技能只服务「图像模型」。视频 H3 的三段式字段写法
+（integrated_multimodal_description / overall_soundscape / non_diegetic_music）
+与它互不通用，别混用。
