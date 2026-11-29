@@ -4,11 +4,11 @@
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 17px;
-  background: rgba(15, 29, 35, .78);
+  background: var(--surface-panel);
 }
 
 .plugin-card-shell[data-selected="true"] > .plugin-card-surface {
-  border-color: color-mix(in srgb, var(--accent) 43%, transparent);
+  border-color: var(--accent);
 }
 
 .plugin-card-shell[data-drop-position="before"] > .plugin-card-surface {

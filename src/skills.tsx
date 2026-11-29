@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Invoke } from './catalog';
+import { WorkspaceHeading } from './workspace-heading';
 
 type Skill = {
   key: string; id: string | null; name: string; path: string; active: string; description: string;
@@ -22,6 +23,9 @@ export function SkillsPage({ invoke }: { invoke: Invoke }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [currentKey, setCurrentKey] = useState('');
   const [detail, setDetail] = useState<Detail | null>(null);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const detailTrigger = useRef<HTMLButtonElement>(null);
+  const shouldFocusDetail = useRef(false);
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
   const [source, setSource] = useState('');
@@ -43,6 +47,12 @@ export function SkillsPage({ invoke }: { invoke: Invoke }) {
     } finally { setBusy(false); }
   }, []);
   useEffect(() => { void run(load); }, [run, load]);
+  useEffect(() => {
+    if (detail && shouldFocusDetail.current) {
+      shouldFocusDetail.current = false;
+      detailHeading.current?.focus();
+    }
+  }, [detail]);
   const available = inventory.rows.filter(row => (view === 'agents') === !!row.client);
   const visible = available.filter(row => (view === 'agents' || filter === 'all' || row.category === filter) &&
     [row.name, row.key, row.path, row.description].some(value => value.toLowerCase().includes(query.trim().toLowerCase())));
@@ -67,9 +77,17 @@ export function SkillsPage({ invoke }: { invoke: Invoke }) {
   function choose(path: string) {
     return invoke<string | null>('catalog', { action: { action: 'pick_path', directory: true, location: path } });
   }
-  async function showDetail(row: Skill) {
-    setDetail(await act<Detail>({ action: 'detail', key: row.key }));
+  async function showDetail(row: Skill, trigger?: HTMLButtonElement) {
+    const next = await act<Detail>({ action: 'detail', key: row.key });
+    if (trigger) {
+      detailTrigger.current = trigger;
+      shouldFocusDetail.current = true;
+    }
+    setDetail(next);
     setCurrentKey(row.key); setDescription(row.description); setCategory(row.category);
+  }
+  function openDetail(row: Skill, trigger: HTMLButtonElement) {
+    void run(() => showDetail(row, trigger));
   }
   function toggle(row: Skill, enabled: boolean) {
     void run(async () => {
@@ -88,19 +106,18 @@ export function SkillsPage({ invoke }: { invoke: Invoke }) {
             aria-label={clients[client] + ' · ' + row.name + ' · ' + row.path}
             onChange={event => toggle(row, event.target.checked)} />{statuses[row.status] ?? '配置状态未知'}
         </label>
-        {rows.length > 1 ? <button className="text-button skill-path" onClick={() => void run(() => showDetail(row))}>{row.path}</button> : null}
+        {rows.length > 1 ? <button className="text-button skill-path" disabled={busy} onClick={event => openDetail(row, event.currentTarget)}>{row.path}</button> : null}
       </div>;
     }).concat(client === 'claude' && copies.length > 1
       ? [<p className="skill-muted" key="shared">同名技能共用用户级设置</p>] : []) : <span className="skill-muted">未安装</span>;
   }
   return <>
-    <div className="section-header"><h1>技能</h1><div className="actions">
+    <WorkspaceHeading title="技能" description="管理技能库及 Agent 已安装的技能。">
       {view === 'library' ? <button className="button primary" disabled={busy} onClick={() => showPanel('import')}>导入技能</button> : null}
       <button className="button" disabled={busy} onClick={() => showPanel('backup')}>备份技能{picked.length ? `（${picked.length}）` : ''}</button>
       <button className="button" disabled={busy} onClick={() => showPanel('restore')}>恢复技能</button>
-    </div></div>
-    <p className="skill-description">管理技能库及 Agent 已安装的技能。</p>
-    <div className="actions catalog-tools">
+    </WorkspaceHeading>
+    <div className="actions catalog-tools catalog-filters">
       <button className="button plugin-view-button" aria-pressed={view === 'library'} onClick={() => { setView('library'); setCurrentKey(''); }}>ToolOrbit 技能库</button>
       <button className="button plugin-view-button" aria-pressed={view === 'agents'} onClick={() => { setView('agents'); setCurrentKey(''); }}>Agent 已安装技能</button>
       <input aria-label="搜索技能" placeholder="搜索技能名称、标识或简介" value={query} onChange={event => setQuery(event.target.value)} />
@@ -173,21 +190,24 @@ export function SkillsPage({ invoke }: { invoke: Invoke }) {
       </tr></thead>
       <tbody>{view === 'library' ? visible.map(row => <tr key={row.key}>
         <td><input type="checkbox" aria-label={'选择 ' + row.name} checked={selected.has(row.key)} onChange={event => select([row.key], event.target.checked)} /></td>
-        <td><button className="text-button skill-name" disabled={busy} onClick={() => void run(() => showDetail(row))}>{row.name}</button><p>{row.description || '待补充中文描述'}</p></td>
+        <td><button className="text-button skill-name" disabled={busy} onClick={event => openDetail(row, event.currentTarget)}>{row.name}</button><p>{row.description || '待补充中文描述'}</p></td>
         <td>{categories[row.category]}{row.recovered ? <div className="skill-muted">恢复副本</div> : null}</td>
       </tr>) : [...agents.values()].map(rows => {
         const row = rows[0];
         return <tr key={row.name.toLowerCase()}>
           <td><input type="checkbox" aria-label={'选择 ' + row.name} checked={rows.every(item => selected.has(item.key))}
             onChange={event => select(rows.map(item => item.key), event.target.checked)} /></td>
-          <td><button className="text-button skill-name" disabled={busy} onClick={() => void run(() => showDetail(row))}>{row.name}</button>
+          <td><button className="text-button skill-name" disabled={busy} onClick={event => openDetail(row, event.currentTarget)}>{row.name}</button>
             <p>{rows.find(item => item.description)?.description || '待补充中文描述'}</p></td>
           <td>{cell(rows, 'codex')}</td><td>{cell(rows, 'claude')}</td>
         </tr>;
       })}</tbody>
     </table>{!visible.length ? <p className="skill-empty">当前没有匹配的技能。</p> : null}</div>
-    {current && detail ? <section className="glass catalog-panel catalog-form skill-detail">
-      <div className="section-header"><h2>{current.name}</h2><button className="button" onClick={() => setCurrentKey('')}>关闭详情</button></div>
+    {current && detail ? <section className="glass catalog-panel catalog-form skill-detail" aria-labelledby="skill-detail-heading">
+      <div className="section-header"><h2 id="skill-detail-heading" ref={detailHeading} tabIndex={-1}>{current.name}</h2><button className="button" disabled={busy} onClick={() => {
+        setCurrentKey('');
+        detailTrigger.current?.focus();
+      }}>关闭详情</button></div>
       <p className="path">{current.path}</p>
       {current.source ? <p className="path">原始来源 {current.source.replace(/^codex:/, 'Codex · ').replace(/^claude:/, 'Claude Code · ').replace(/^project:/, '项目技能 · ').replace(/^import:/, '本地目录 · ')}</p> : null}
       <label>中文简介<textarea rows={2} maxLength={500} value={description} onChange={event => setDescription(event.target.value)} /></label>

@@ -1,5 +1,5 @@
 import { invoke as invokeDesktop, isTauri } from '@tauri-apps/api/core';
-import { Activity, ArrowRight, Bookmark, Check, ChevronRight, FileText, FolderOpen, Layers3, LayoutDashboard, Palette, Play, Plug, Sparkles, Square, Terminal, X } from 'lucide-react';
+import { Activity, ArrowRight, Bookmark, Check, ChevronRight, FileText, FolderOpen, Gauge, Layers3, LayoutDashboard, Palette, Play, Plug, Sparkles, Square, Terminal, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Background, defaultTheme, themes, themeStyle, useQuiet } from './backgrounds';
@@ -12,6 +12,7 @@ import { BookmarksPage } from './bookmarks';
 import { EnvironmentPage } from './environment';
 import { PrivacySettings } from './privacy-settings';
 import { privacyToken, setPrivacyToken } from './privacy-session';
+import { WorkspaceHeading } from './workspace-heading';
 
 const desktop = isTauri();
 const webDev = import.meta.env.DEV && import.meta.env.MODE === 'webui' &&
@@ -71,7 +72,7 @@ const pages = [
   { id: 'plugins', label: '插件', icon: Plug },
   { id: 'skills', label: '技能', icon: Sparkles },
   { id: 'processes', label: '进程管理', icon: Activity },
-  { id: 'environment', label: '环境监测', icon: Activity },
+  { id: 'environment', label: '环境监测', icon: Gauge },
   { id: 'logs', label: '日志', icon: FileText },
   { id: 'appearance', label: '设置', icon: Palette },
 ] as const;
@@ -346,6 +347,10 @@ function App() {
   if (webStopped) return <main className="content"><h1>ToolOrbit 网页服务已关闭</h1><p>再次使用时，请打开 ToolOrbit.bat 并选择对应的 WebUI 启动项。</p></main>;
 
   return <div className={`app${currentTab ? ' plugin-tab-active' : ''}${pluginTabs.length ? ' has-plugin-tabs' : ''}`}>
+    <a className="skip-to-content" href="#main-content" onClick={event => {
+      event.preventDefault();
+      document.getElementById('main-content')?.focus();
+    }}>跳到主要内容</a>
     <Background id={theme} animated={!quiet && !pluginVisible} />
     <nav className="plugin-tabs" aria-label="插件标签" hidden={!pluginTabs.length}>
       <button type="button" className="button" aria-pressed={page === 'plugins' && !activePlugin}
@@ -384,26 +389,29 @@ function App() {
         {activePluginRun ? <button type="button" className="button" disabled={Boolean(busy) || activePluginRun.state === 'stopping'}
           onClick={() => void stopActivePlugin()}>{busy === '正在退出插件服务' || activePluginRun.state === 'stopping' ? '正在退出服务…' : '退出服务'}</button> : null}
         <form className="topbar-search" onSubmit={event => { event.preventDefault(); setCatalogQuery(globalSearch); navigate('software'); }}>
-          <input ref={catalogSearch} aria-label="全局搜索" placeholder="搜索软件、资源..." value={globalSearch} onChange={event => setGlobalSearch(event.target.value)} /><kbd>Ctrl K</kbd>
+          <input ref={catalogSearch} aria-label="搜索软件" placeholder="搜索已登记软件" value={globalSearch} onChange={event => setGlobalSearch(event.target.value)} /><kbd>Ctrl K</kbd>
         </form>
         <div className="topbar-profile"><span>TO</span><div><strong>本地工作区</strong><small>个人环境</small></div></div>
       </header>
-      <main className={`content ${pluginVisible ? 'plugins' : viewPage}`} id="main-content">
+      <main className={`content ${pluginVisible ? 'plugins' : viewPage}`} id="main-content" tabIndex={-1}>
         {error || statusError ? <div className="feedback" role="alert">{error || statusError}<button className="icon-button"
           onClick={() => { setError(''); setStatusError(''); }} aria-label="关闭提示"><X size={16} /></button></div> : null}
         {viewPage === 'overview' ? <>
-          <section className="overview-title">
-            <div><span>个人工具工作区</span>
-              <h1>欢迎使用 ToolOrbit</h1>
-              <p>把你的软件和 AI 资源集中在一个工作空间。</p></div>
-            <div className="overview-connection"><span className={coreReady && !webStopped ? 'online' : ''}>{coreReady && !webStopped ? '● 本地核心就绪' : '● 本地核心未连接'}</span><span>数据 · 本地</span></div>
+          <section className="overview-summary" aria-labelledby="overview-heading">
+            <header className="overview-title">
+              <div><h1 id="overview-heading">欢迎使用 ToolOrbit</h1>
+                <p>把你的软件和 AI 资源集中在一个工作空间。</p></div>
+              <div className="overview-connection"><span className={coreReady ? 'overview-core online' : 'overview-core'} role="status">
+                {coreReady ? '本地核心就绪' : '本地核心未连接'}
+              </span><span>数据 · 本地</span></div>
+            </header>
+            <dl className="overview-stats">
+              <div className="overview-stat"><dt><Layers3 size={16} aria-hidden="true" />已登记软件</dt><dd>{catalog.entries.filter(entry => entry.kind !== 'folder').length}</dd></div>
+              <div className="overview-stat"><dt><Play size={16} aria-hidden="true" />运行中进程</dt><dd>{runtime.runs.filter(isRunning).length}</dd></div>
+              <div className="overview-stat"><dt><Sparkles size={16} aria-hidden="true" />技能库</dt><dd>{skillCount ?? '—'}</dd></div>
+              <div className="overview-stat"><dt><Bookmark size={16} aria-hidden="true" />收藏资源</dt><dd>{catalog.entries.filter(entry => entry.favorite).length}</dd></div>
+            </dl>
           </section>
-          <div className="overview-stats">
-            <div className="glass overview-stat"><div><span>已登记软件</span><strong>{catalog.entries.filter(entry => entry.kind !== 'folder').length}</strong></div><i><Layers3 size={19} /></i></div>
-            <div className="glass overview-stat"><div><span>运行中进程</span><strong>{runtime.runs.filter(isRunning).length}</strong></div><i><Play size={19} /></i></div>
-            <div className="glass overview-stat"><div><span>技能库</span><strong>{skillCount ?? '—'}</strong></div><i><Sparkles size={19} /></i></div>
-            <div className="glass overview-stat"><div><span>收藏资源</span><strong>{catalog.entries.filter(entry => entry.favorite).length}</strong></div><i><Bookmark size={19} /></i></div>
-          </div>
           <CatalogOverview catalog={catalog} openPage={navigate} setQuery={setCatalogQuery} search={globalSearch} openEntry={openEntry}
             multipleProfiles={entry => runtime.profiles.filter(item => item.profile.resourceId === entry.id).length > 1}
             running={entry => Boolean(activeForEntry(runtime, entry))} stop={stopEntry}
@@ -449,9 +457,9 @@ function App() {
         </div>
 
         {viewPage === 'appearance' ? <>
-          <h1>设置</h1>
-          <p className="settings-description">工作区目录、数据存储与隐私选项。</p>
-          {desktop ? <a className="button" href="http://127.0.0.1:1421/" target="_blank" rel="noreferrer">打开 WebUI</a> : null}
+          <WorkspaceHeading title="设置" description="管理工作区目录、隐私、备份和外观。">
+            {desktop ? <a className="button" href="http://127.0.0.1:1421/" target="_blank" rel="noreferrer">打开 WebUI</a> : null}
+          </WorkspaceHeading>
           <CatalogSettings catalog={catalog} />
           <PrivacySettings invoke={invoke} />
           <BackupSettings invoke={invoke} catalog={catalog} />

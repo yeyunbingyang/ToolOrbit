@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Box, FolderOpen, Globe, ArrowUpRight } from 'lucide-react';
+import { WorkspaceHeading } from './workspace-heading';
 
 export type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 export type EntryKind = 'file' | 'project' | 'web' | 'folder';
@@ -253,9 +254,8 @@ export function CatalogPage({ catalog, folder, query, setQuery, launch, stop, ru
     </div>;
   }
   return <>
-    <h1>{folder ? '文件夹' : '软件库'}</h1>
-    <p className="catalog-page-description">{folder ? '登记和管理常用文件夹，移除登记不会删除磁盘上的文件夹。' : '统一登记、分类和启动本机软件。外部路径可以直接注册，不强制搬迁。'}</p>
-    <div className="actions catalog-tools">
+    <WorkspaceHeading title={folder ? '文件夹' : '软件库'}
+      description={folder ? '登记和管理常用文件夹，移除登记不会删除磁盘上的文件夹。' : '登记、分类和启动本机软件，可直接使用原安装路径。'}>
       <button className="button primary" onClick={() => { setError(''); setInitialScan(null); setEditor('new'); }}>{folder ? '添加文件夹' : '登记软件'}</button>
       {!folder ? <button className="button" disabled={busy} onClick={() => void perform(async () => {
         const path = await catalog.act<string | null>({ action: 'pick_path', directory: true, location: '' }, false);
@@ -265,6 +265,8 @@ export function CatalogPage({ catalog, folder, query, setQuery, launch, stop, ru
         setInitialScan({ path, result, key: ++scanSequence.current });
         setEditor('new');
       })}>扫描目录</button> : null}
+    </WorkspaceHeading>
+    <div className="actions catalog-tools catalog-filters">
       <input aria-label="搜索资源" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索名称、路径或标签" />
       <select aria-label="分类" value={selectedCategory} onChange={event => setCategory(event.target.value)}>
         <option value="">全部分类</option>{categories.map(value => <option key={value}>{value}</option>)}
@@ -327,20 +329,20 @@ export function CatalogOverview({ catalog, openPage, setQuery, search, openEntry
   const categories = [...new Set(candidates.map(entry => entry.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
   const selectedCategory = categories.includes(category) ? category : '';
   const tools = candidates.filter(entry => !selectedCategory || entry.category === selectedCategory);
-  const folderMatches = found.filter(entry => entry.kind === 'folder');
+  const folderMatches = catalog.entries.filter(entry => entry.favorite && entry.kind === 'folder');
   const folders = folderMatches.slice(0, 4);
   const recent = catalog.entries.filter(entry => entry.lastOpened && entry.kind !== 'folder')
     .sort((first, second) => (second.lastOpened ?? 0) - (first.lastOpened ?? 0)).slice(0, 5);
   return <>
     <section className="catalog-overview">
       {catalog.error || error ? <p role="alert">{catalog.error || error}</p> : null}
-      <div><div className="section-header overview-section-heading"><h2>{search.trim() ? '匹配的软件' : '收藏工具'}</h2><div className="overview-filters" role="group" aria-label="收藏工具分类"><button type="button" aria-pressed={!selectedCategory} onClick={() => setCategory('')}>全部</button>{categories.map(value => <button type="button" key={value} aria-pressed={selectedCategory === value} onClick={() => setCategory(value)}>{value}</button>)}<button className="text-button" onClick={() => { setQuery(''); openPage('software'); }}>管理软件 <ArrowUpRight size={15} /></button></div></div>
+      <div><div className="section-header overview-section-heading"><h2>{search.trim() ? '匹配的收藏工具' : '收藏工具'}</h2><div className="overview-filters" role="group" aria-label="收藏工具分类"><button type="button" aria-pressed={!selectedCategory} onClick={() => setCategory('')}>全部</button>{categories.map(value => <button type="button" key={value} aria-pressed={selectedCategory === value} onClick={() => setCategory(value)}>{value}</button>)}<button className="text-button" onClick={() => { setQuery(''); openPage('software'); }}>管理软件 <ArrowUpRight size={15} /></button></div></div>
         {tools.length ? <div className="overview-tool-grid">{tools.map(entry => {
           const Icon = entry.kind === 'web' ? Globe : Box;
           const active = running(entry);
           const action = entry.kind === 'project' || (active && multipleProfiles(entry)) ? '管理' : active ? '停止' : !entry.available ? '查看' : '启动';
           return <article className="glass overview-tool" key={entry.id}><div className="overview-tool-top"><span className="overview-tool-icon"><Icon size={21} /></span><button type="button" className="overview-favorite" disabled={!!favoriteBusy} aria-label={`${entry.favorite ? '取消收藏' : '收藏'} ${entry.name}`} aria-pressed={entry.favorite} onClick={() => { setFavoriteBusy(entry.id); setError(''); void catalog.act({ action: 'save', id: entry.id, draft: { ...entryDraft(entry), favorite: !entry.favorite } }).catch(failure => setError(formatError(failure))).finally(() => setFavoriteBusy('')); }}>★</button></div><strong>{entry.name}</strong><small title={entry.notes || labels[entry.kind]}>{entry.notes || labels[entry.kind]}</small><div className="overview-tool-tags">{[...new Set([entry.category, ...entry.tags].filter(Boolean))].map(tag => <span key={tag}>{tag}</span>)}</div><div className="overview-tool-status"><span className={active ? 'overview-running' : ''}>{active ? '运行中' : !entry.available ? '待重新定位' : entry.kind === 'web' ? '已登记' : '已停止'}</span><button type="button" disabled={busy} aria-label={`${action} ${entry.name}`} className={`overview-launch${action === '停止' ? ' stop' : ''}`} onClick={() => active && entry.kind !== 'project' ? stop(entry) : openEntry(entry)}>{action}</button></div></article>;
-        })}</div> : <div className="glass overview-empty">{search.trim() || selectedCategory ? '没有匹配的软件。' : '暂无收藏的软件。'}</div>}
+        })}</div> : <div className="glass overview-empty">{search.trim() ? '没有匹配的收藏工具。按 Enter 搜索全部已登记软件。' : '暂无收藏的软件。'}</div>}
       </div>
       <div className="glass catalog-panel overview-history"><div className="section-header"><div><h2>最近使用</h2><p>快速返回最近打开的软件</p></div></div>
         {recent.length ? <div className="overview-recent-list">{recent.map(entry => <div className="overview-recent-row" key={entry.id}><span className="overview-recent-icon">{entry.kind === 'web' ? <Globe size={17} /> : <Box size={17} />}</span><span><strong>{entry.name}</strong><small>{labels[entry.kind]}</small></span><time className="overview-recent-time" dateTime={new Date(entry.lastOpened! * 1000).toISOString()}>{new Date(entry.lastOpened! * 1000).toLocaleString()}</time><button className="overview-launch" aria-label={`打开 ${entry.name}`} onClick={() => openEntry(entry)}>打开</button></div>)}</div> : <p className="overview-empty-text">暂无最近使用记录。</p>}
@@ -348,8 +350,8 @@ export function CatalogOverview({ catalog, openPage, setQuery, search, openEntry
       <div className="glass catalog-panel overview-recent"><div className="section-header"><div><h2>运行中进程</h2><p>由工作台启动并跟踪的任务</p></div><button className="text-button" onClick={openProcesses}>查看全部 <ArrowUpRight size={15} /></button></div>
         {runningItems.length ? <div className="overview-recent-list">{runningItems.map(item => <div className="overview-recent-row" key={item.id}><span className="overview-recent-icon"><Box size={17} /></span><span><strong>{item.label}</strong><small>{item.stopping ? '正在停止' : '运行中'}</small></span><button className="overview-launch stop" aria-label={`停止进程 ${item.label}`} disabled={busy || item.stopping} onClick={() => stopRun(item.id)}>停止</button></div>)}</div> : <p className="overview-empty-text">暂无运行中的工具。</p>}
       </div>
-      <div className="glass catalog-panel overview-folders"><div className="section-header"><div><h2>{search.trim() ? '匹配的文件夹' : '常用文件夹'}</h2><p>常用目录快捷入口{folderMatches.length > folders.length ? ` · 显示 ${folders.length} / ${folderMatches.length}` : ''}</p></div><button className="text-button" onClick={() => { setQuery(search); openPage('folders'); }}>管理 <ArrowUpRight size={15} /></button></div>
-        {folders.length ? <div className="overview-folder-grid">{folders.map(entry => <button className="overview-folder" key={entry.id} onClick={() => openEntry(entry)}><FolderOpen size={19} /><span><strong>{entry.name}</strong><small>{entry.location}</small></span></button>)}</div> : <p className="overview-empty-text">{search.trim() ? '无匹配文件夹。' : '暂无收藏的文件夹。'}</p>}
+      <div className="glass catalog-panel overview-folders"><div className="section-header"><div><h2>常用文件夹</h2><p>常用目录快捷入口{folderMatches.length > folders.length ? ` · 显示 ${folders.length} / ${folderMatches.length}` : ''}</p></div><button className="text-button" onClick={() => { setQuery(''); openPage('folders'); }}>管理 <ArrowUpRight size={15} /></button></div>
+        {folders.length ? <div className="overview-folder-grid">{folders.map(entry => <button className="overview-folder" key={entry.id} onClick={() => openEntry(entry)}><FolderOpen size={19} /><span><strong>{entry.name}</strong><small>{entry.location}</small></span></button>)}</div> : <p className="overview-empty-text">暂无收藏的文件夹。</p>}
       </div>
     </section>
   </>;

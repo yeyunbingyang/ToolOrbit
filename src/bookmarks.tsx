@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Invoke } from './catalog';
+import { WorkspaceHeading } from './workspace-heading';
 
 type Folder = { id: string; parent: string | null; name: string };
 type Bookmark = { id: string; parent: string | null; name: string; url: string };
@@ -227,7 +228,15 @@ export function BookmarksPage({ invoke }: { invoke: Invoke }) {
     return names.join(' / ') || '根目录';
   }
   return <>
-    <h1 className="bookmark-title">浏览器书签</h1><div className="actions bookmark-toolbar"><input aria-label="搜索书签" placeholder="搜索标题或网址" value={query} onChange={event => setQuery(event.target.value)} /><button className="button" onClick={() => { setError(''); setTarget(selected === 'all' ? null : selected); setPending(null); setImportFileName(''); setImportOpen(true); }}>导入书签</button><button className="button" onClick={exportHtml}>导出 HTML</button><button className="button primary" onClick={() => openEditor('bookmark')}>添加书签</button><button className="button" disabled={busy} onClick={() => void refresh()}>刷新</button></div>
+    <WorkspaceHeading title="浏览器书签" description="按文件夹整理书签，支持导入和导出浏览器书签 HTML。">
+      <button className="button" onClick={() => { setError(''); setTarget(selected === 'all' ? null : selected); setPending(null); setImportFileName(''); setImportOpen(true); }}>导入书签</button>
+      <button className="button" onClick={exportHtml}>导出 HTML</button>
+      <button className="button primary" onClick={() => openEditor('bookmark')}>添加书签</button>
+    </WorkspaceHeading>
+    <div className="actions bookmark-toolbar">
+      <input aria-label="搜索书签" placeholder="搜索标题或网址" value={query} onChange={event => setQuery(event.target.value)} />
+      <button className="button" disabled={busy} onClick={() => void refresh()}>刷新</button>
+    </div>
     {error ? <div className="feedback" role="alert">{error} <button className="button" onClick={() => void refresh()}>刷新</button></div> : null}
     <div className="bookmark-layout"><section className="glass catalog-panel bookmark-sidebar"><h2>文件夹</h2>
       <button className="button" aria-pressed={selected === 'all'} onClick={() => setSelected('all')}>全部书签</button>

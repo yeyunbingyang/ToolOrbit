@@ -1,4 +1,4 @@
-import { AudioLines, Blocks, Globe, HardDrive, ScanLine } from 'lucide-react';
+import { AudioLines, Blocks, Globe, HardDrive, LayoutGrid, List, ScanLine } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Invoke } from './catalog';
 import { baiduPluginName, isRunning, type Runtime } from './running';
@@ -6,6 +6,7 @@ import { needsWebConfig, PluginConfig, type LaunchParameter, type Manifest, type
 import type { Session, TerminalCall } from './plugin-terminal';
 import { privacyToken, setPrivacyToken } from './privacy-session';
 import { TiltedCard } from './tilted-card';
+import { WorkspaceHeading } from './workspace-heading';
 
 const PluginTerminal = lazy(() => import('./plugin-terminal'));
 type Row = { id?: string; name?: string; path: string; plugin?: { manifest: Manifest }; error?: string; iconData?: string };
@@ -159,6 +160,7 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
   const [panels, setPanels] = useState<Partial<Record<string, DetailView>>>({});
   const [sessions, setSessions] = useState<Session[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'running' | 'attention'>('all');
+  const [directoryView, setDirectoryView] = useState<'cards' | 'list'>('cards');
   const [scanResults, setScanResults] = useState<Record<string, { message: string; needsAttention: boolean }>>({});
   const [launchRequest, setLaunchRequest] = useState<LaunchRequest | null>(null);
   const launchResolver = useRef<LaunchRequest['resolve'] | null>(null);
@@ -531,7 +533,7 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
           const target = tileButtons.current.get(id) ?? searchRef.current;
           target?.focus({ preventScroll: true });
           target?.scrollIntoView({ block: 'nearest' });
-        }}>返回{selectedMatch ? '原列表项' : '搜索结果'}</button> : null}
+        }}>返回{selectedMatch ? directoryView === 'cards' ? '原卡片' : '原列表项' : '搜索结果'}</button> : null}
         <div className="section-header"><h2>{item.name}</h2>
         </div>
         {view === 'config' && (configDirty || editingOutsideResults) ? <p className="plugin-config-notice" role="status">
@@ -617,24 +619,26 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
         <button className="button" disabled={!!operation.scan || !next || metadata(next.id).favorite !== metadata(tile.id).favorite} onClick={() => void perform('scan', '正在保存排序', () => moveWithinGroup(tile.id, next.id, true))}>下移</button>
       </div></div>;
     })}</SortDialog> : null}
+    {!activeTab ? <WorkspaceHeading title="插件" description="查找已接入的插件并查看运行状态。">
+      <input ref={searchRef} className="plugin-search" aria-label="搜索插件" placeholder="搜索插件" value={query} onChange={event => setQuery(event.target.value)} />
+      <button className="button" disabled={!!operation.scan} onClick={() => void perform('scan', '正在检查插件环境', scan)}>
+        <ScanLine size={16} />{operation.scan || '扫描插件'}
+      </button>
+    </WorkspaceHeading> : null}
     <div className={`plugin-workspace ${activeTab ? detailItem ? 'with-inspector' : '' : 'with-plugin-detail'}`}>
       <div className="plugin-main">
-        {!activeTab ? <div className="section-header plugin-list-header">
-          <h1>插件</h1>
-          <input ref={searchRef} className="plugin-search" aria-label="搜索插件" placeholder="搜索插件" value={query} onChange={event => setQuery(event.target.value)} />
-          <button className="button" disabled={!!operation.scan} onClick={() => void perform('scan', '正在检查插件环境', scan)}>
-            <ScanLine size={16} />{operation.scan || '扫描插件'}
-          </button>
-        </div> : null}
         {errors.scan ? <p role="alert" className="feedback">{errors.scan}</p> : null}
         {!activeTab ? <div className="actions" role="group" aria-label="插件空间"><button className="button" aria-pressed={space === 'public'} onClick={() => { if (space === 'public' || !canDiscardConfig()) return; clearSelection(); setSpace('public'); setCategory(''); setTag(''); setUnlockPassword(''); setError('privacy', ''); }}>公共空间</button><button className="button" aria-pressed={space === 'private'} onClick={() => { if (space === 'private' || !canDiscardConfig()) return; clearSelection(); setSpace('private'); setCategory(''); setTag(''); }}>隐私空间</button>{privacyToken() ? <button className="button" disabled={!!operation.privacy} onClick={() => void perform('privacy', '正在锁定', async () => { await invoke('privacy', { action: { action: 'lock' } }); setPrivacyToken(null); })}>快速锁定</button> : null}</div> : null}
         {!activeTab && locked ? <section className="glass catalog-panel plugin-locked"><p>隐私空间已锁定</p><button className="button primary" onClick={() => { setError('privacy', ''); setUnlockPassword(''); setUnlockOpen(true); }}>输入密码解锁</button><p>请先在设置中配置密码和自动锁定时间。</p></section> : null}
         {!activeTab ? <div className="actions"><select aria-label="插件分类" disabled={locked} value={selectedCategory} onChange={event => setCategory(event.target.value)}><option value="">全部分类</option>{categories.map(value => <option key={value}>{value}</option>)}</select><select aria-label="插件标签" disabled={locked} value={selectedTag} onChange={event => setTag(event.target.value)}><option value="">全部标签</option>{tags.map(value => <option key={value}>{value}</option>)}</select><label className="check-label"><input type="checkbox" disabled={locked} checked={favorites} onChange={event => setFavorites(event.target.checked)} />仅收藏</label><button className="button" disabled={locked} onClick={() => { setError('scan', ''); setSorting(true); }} aria-expanded={sorting}>排序设置</button></div> : null}
-        {!activeTab && !locked ? <div className="actions plugin-status-filters" role="group" aria-label="插件状态筛选">
+        {!activeTab && !locked ? <div className="actions plugin-directory-controls"><div className="actions plugin-status-filters" role="group" aria-label="插件状态筛选">
           {([['all', '全部', matching.length], ['running', '运行中', runningCount], ['attention', '需要检查', attentionCount]] as const).map(([value, label, count]) =>
             <button key={value} className="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>{label} {count}</button>)}
-        </div> : null}
-        <div className="plugin-tiles plugin-task-list" hidden={!!activeTab || locked}>
+        </div><div className="actions plugin-directory-view" role="group" aria-label="插件目录视图">
+          <button type="button" className="button" aria-pressed={directoryView === 'cards'} onClick={() => setDirectoryView('cards')}><LayoutGrid size={15} aria-hidden="true" />卡片</button>
+          <button type="button" className="button" aria-pressed={directoryView === 'list'} onClick={() => setDirectoryView('list')}><List size={15} aria-hidden="true" />列表</button>
+        </div></div> : null}
+        <div className="plugin-tiles plugin-task-list" data-view={directoryView} hidden={!!activeTab || locked}>
           {filtered.map(tile => {
             const state = tileStatus(tile);
             const sortable = statusFilter === 'all' && layout.order.includes(tile.id) && !query.trim() && !selectedCategory && !selectedTag && !favorites;

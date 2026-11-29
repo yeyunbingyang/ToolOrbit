@@ -1,6 +1,7 @@
 import { ArrowUpRight, Play, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Catalog, Entry, Invoke } from './catalog';
+import { WorkspaceHeading } from './workspace-heading';
 
 export const baiduPluginName = 'drive-BaiduPanFilesTransfers';
 
@@ -137,7 +138,7 @@ export function ProfilePage({ catalog, runtime, projects, resourceId }: { catalo
   }
   const profile = editing?.profile;
   return <>
-    <h1>{resourceId ? '启动配置' : projects ? '项目' : '命令检查'}</h1>
+    <WorkspaceHeading title={resourceId ? '启动配置' : projects ? '项目' : '命令检查'} />
     {projects || resourceId ? null : <form className="glass catalog-panel catalog-form" onSubmit={event => {
       event.preventDefault();
       void perform(async () => {
@@ -245,8 +246,8 @@ export function ProcessPage({ runtime, showLogs, invoke }: { runtime: Runtime; s
     { label: '内存使用率', value: memoryPercent, detail: `${memory(metrics?.memoryUsed, 'GB')} / ${memory(metrics?.memoryTotal, 'GB')}` },
     { label: 'GPU 使用率', value: metrics?.gpuPercent, detail: `显存 ${memory(metrics?.gpuMemoryUsed, 'GB')} / ${memory(metrics?.gpuMemoryTotal, 'GB')}` },
   ];
-  return <><h1>进程管理</h1><p className="process-description">系统资源与托管进程占用</p>{error || runtime.error ? <p role="alert" className="feedback">{error || runtime.error}</p> : null}
-    <div className="process-metrics">{cards.map(card => <section className="glass process-metric" key={card.label}><h2>{card.label}</h2><strong>{percent(card.value)}</strong><p>{card.detail}</p>{card.value == null ? <div className="process-meter unavailable" aria-hidden="true" /> : <div className="process-meter" role="meter" aria-label={card.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, card.value))}><span style={{ width: `${Math.max(0, Math.min(100, card.value))}%` }} /></div>}</section>)}</div>
+  return <><WorkspaceHeading title="进程管理" description="查看系统资源与托管进程占用。" />{error || runtime.error ? <p role="alert" className="feedback">{error || runtime.error}</p> : null}
+    <div className="process-metrics">{cards.map(card => <section className="process-metric" key={card.label}><h2>{card.label}</h2><strong>{percent(card.value)}</strong><p>{card.detail}</p>{card.value == null ? <div className="process-meter unavailable" aria-hidden="true" /> : <div className="process-meter" role="meter" aria-label={card.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, card.value))}><span style={{ width: `${Math.max(0, Math.min(100, card.value))}%` }} /></div>}</section>)}</div>
     <div className="section-header process-heading"><h2>托管进程</h2></div>
     <div className="glass catalog-table-wrap"><table className="catalog-table process-table"><thead><tr><th>进程</th><th>PID</th><th>启动时间</th><th>CPU</th><th>内存</th><th>GPU</th><th>显存</th><th>状态</th><th>操作</th></tr></thead><tbody>{runtime.runs.length ? runtime.runs.map(run => <tr key={run.id}>
       <td><strong>{run.label}</strong>{run.detail ? <small>{run.detail}</small> : null}{run.exitCode !== null ? <small>退出码 {run.exitCode}</small> : null}</td><td>{run.pid ?? '—'}</td><td>{new Date(run.started * 1000).toLocaleString()}</td>
@@ -257,15 +258,15 @@ export function ProcessPage({ runtime, showLogs, invoke }: { runtime: Runtime; s
 }
 
 export function LogsPage({ runtime, invoke, id, select }: { runtime: Runtime; invoke: Invoke; id: string; select: (id: string) => void }) {
-  const [logs, setLogs] = useState<{ stdout: string; stderr: string }>({ stdout: '', stderr: '' });
+  const [result, setResult] = useState<{ id: string; logs?: { stdout: string; stderr: string }; error?: string } | null>(null);
   const [query, setQuery] = useState('');
-  const [error, setError] = useState('');
   const [follow, setFollow] = useState(true);
   const [source, setSource] = useState('all');
   const [since, setSince] = useState('');
   const visibleRuns = runtime.runs.filter(run => source !== 'plugin' &&
     (!since || run.started * 1000 >= new Date(`${since}T00:00:00`).getTime()));
   const act = runtime.act;
+  const current = result?.id === id ? result : null;
   useEffect(() => {
     if (!id) return;
     let active = true;
@@ -274,19 +275,19 @@ export function LogsPage({ runtime, invoke, id, select }: { runtime: Runtime; in
       try {
         const result = id === 'baidu'
           ? await invoke<{ install: string; service: string }>('plugin_logs').then(value => ({ stdout: value.service, stderr: value.install }))
-          : await act<typeof logs>({ action: 'logs', id });
-        if (active) { setLogs(result); setError(''); }
-      } catch (failure) { if (active) setError(display(failure)); }
+          : await act<{ stdout: string; stderr: string }>({ action: 'logs', id });
+        if (active) setResult({ id, logs: result });
+      } catch (failure) { if (active) setResult(previous => ({ ...(previous?.id === id ? previous : {}), id, error: display(failure) })); }
       finally { if (active && follow) timer = window.setTimeout(update, 1000); }
     }
-    setLogs({ stdout: '', stderr: '' });
     void update();
     return () => { active = false; window.clearTimeout(timer); };
   }, [act, follow, id, invoke]);
   function text(value: string) {
+    if (!value.trim()) return '本次运行尚无输出。';
     return (query ? value.split('\n').filter(line => line.toLowerCase().includes(query.toLowerCase())).join('\n') : value) || '暂无匹配日志';
   }
-  return <><h1>日志</h1><p className="process-description">统一查看标准输出、错误输出和运行记录。</p><div className="actions catalog-tools">
+  return <><WorkspaceHeading title="日志" description="按运行实例查看和筛选标准输出与错误输出。" /><div className="actions catalog-tools catalog-filters">
     <select aria-label="日志来源" value={source} onChange={event => {
       setSource(event.target.value); select(event.target.value === 'plugin' ? 'baidu' : '');
     }}><option value="all">所有来源</option><option value="managed">托管进程</option><option value="plugin">百度网盘</option></select>
@@ -296,9 +297,11 @@ export function LogsPage({ runtime, invoke, id, select }: { runtime: Runtime; in
       {visibleRuns.map(run => <option key={run.id} value={run.id}>{run.label} · {new Date(run.started * 1000).toLocaleString()}</option>)}
     </select><input aria-label="日志关键字" value={query} onChange={event => setQuery(event.target.value)} placeholder="筛选关键字" />
     <label className="check-label"><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} />实时读取</label>
-  </div>{error ? <p role="alert">{error}</p> : null}
-    {id ? <div className="glass catalog-panel runtime-logs"><h2>{id === 'baidu' ? '插件服务' : '标准输出'}</h2><pre tabIndex={0}>{text(logs.stdout)}</pre>
-      <h2>{id === 'baidu' ? '依赖安装' : '标准错误'}</h2><pre tabIndex={0}>{text(logs.stderr)}</pre></div> : <div className="glass catalog-panel logs-empty">请选择运行实例查看日志。</div>}
+  </div>{current?.error ? <p role="alert">{current.error}</p> : null}
+    {id ? current?.logs ? <div className="glass catalog-panel runtime-logs"><h2>{id === 'baidu' ? '插件服务' : '标准输出'}</h2><pre tabIndex={0}>{text(current.logs.stdout)}</pre>
+      <h2>{id === 'baidu' ? '依赖安装' : '标准错误'}</h2><pre tabIndex={0}>{text(current.logs.stderr)}</pre></div>
+      : !current ? <div className="glass catalog-panel logs-empty" role="status">正在读取日志…</div> : null
+      : <div className="glass catalog-panel logs-empty">请选择运行实例查看日志。</div>}
   </>;
 }
 
