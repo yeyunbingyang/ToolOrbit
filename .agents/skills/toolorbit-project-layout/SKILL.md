@@ -5,15 +5,15 @@ description: 为 ToolOrbit 插件和 myTools Windows 本机项目规划目录、
 
 # ToolOrbit项目目录规范
 
-先查看项目根目录、入口脚本、Manifest、构建配置和 Git 忽略规则。查清每个目录由谁读写、能否重建，以及是否承载用户数据。沿用工作正常的源码布局、构建工具和对外入口。
+先查看项目根目录、入口脚本、Manifest、构建配置和 Git 忽略规则。查清每个目录由谁读写、能否重建，以及是否承载用户数据。新建自研 ToolOrbit 插件使用根目录下的 `app/` 存放应用源码。现有插件在单独的目录迁移任务中采用新布局，平时维护沿用当前布局。ToolOrbit 宿主和独立 myTools 项目沿用各自的源码布局。
 
 随附插件放在 `plugins/public/<项目名>/`，源码随主仓库提交。私有插件放在 `plugins/private/<项目名>/`，使用独立私有 Git 仓库。宿主扫描这两个位置，也兼容旧位置 `plugins/<项目名>/`。见[插件 Git 管理](../../../plugins/README.md#git-管理)。
 
-每个插件根目录必须保留 `AGENTS.md`、`DESIGN.md`、`COMPONENTS.md` 和 `PRD.md`。新建和接入时补齐，维护时同步受影响的文档。各文件职责和最低内容见[插件必备文档](../../../plugins/README.md#插件必备文档)。
+插件必备文档包括 `AGENTS.md`、`DESIGN.md`、`COMPONENTS.md`、`PRODUCT.md` 和 `PRD.md`，默认放在插件根目录。新建、接入或迁移目录时补齐五份文档，已接入的存量插件在下一次涉及产品定位、需求或目录迁移时补齐。维护时同步受影响的文档。各文件职责、最低内容和 DesignForge 的路径例外见[插件必备文档](../../../plugins/README.md#插件必备文档)。
 
 插件卡片使用项目根目录的 `icon.svg`、`icon.png` 或 `icon.ico`，按此顺序自动发现。建议只放一个文件，大小不超过 256 KiB。缺少图片或加载失败时使用 Manifest 的 `icon` 内置图标。见[插件卡片图标](../../../plugins/README.md#插件卡片图标)。
 
-新项目按现有技术栈选择[最小目录模板](references/stack-layouts.md)。维护已有项目时，在调整相关入口或构建流程时收口对应目录。
+新建和迁移自研插件按技术栈选择[最小目录模板](references/stack-layouts.md)，按[应用目录交付验收](references/integration.md#应用目录交付验收)检查。迁移已有插件时，再按[源码目录迁移验收](references/integration.md#源码目录迁移验收)逐个验证。
 
 本机 Web 项目的界面必须提供「退出服务」按钮。侧栏布局通常放在导航最下方，顶部导航布局通常放在导航尾部。按钮通过项目已有的停止入口关闭本次运行所属的前端和后端服务，详见[退出服务与验收](references/stack-layouts.md#退出服务与验收)。
 
@@ -25,8 +25,9 @@ ToolOrbit 插件必须提供可在工作区内打开的本机 WebUI。创建、�
 
 | 项目相对路径 | 用途 |
 | --- | --- |
-| 项目根目录与现有源码目录 | 源码、文档、依赖清单和锁文件。ToolOrbit插件在根目录保留 Manifest 和综合 BAT，其他操作入口放在 `script/` |
-| `backend/` 与 `frontend/` | 新建前后端分离 WebUI 的默认源码目录。后端入口、业务和依赖清单归入 `backend/`，Vite 前端归入 `frontend/` |
+| 插件根目录 | 插件文档、`manifest.json`、卡片图标和综合 BAT |
+| `app/` | 应用源码、静态资源源码、依赖清单、锁文件、构建配置和测试。前后端分离时分别使用 `app/frontend/` 和 `app/backend/` |
+| `script/` | 启动、停止、环境检查、安装和打包入口 |
 | `data/` | 项目内持久数据，包括数据库、用户文件和业务备份。托管持久化项目通过 `TOOLORBIT_PLUGIN_DATA_DIR` 获取宿主分配的目录 |
 | `.runtime/` | 本地虚拟环境、缓存、锁和安装临时文件。按需使用 `.runtime/venv/`、`.runtime/cache/` 和 `.runtime/tmp/` |
 | `.runtime/logs/` | 独立操作和综合菜单的按次日志 |

@@ -18,20 +18,27 @@ ToolOrbit 从各插件子目录读取源码和运行插件。
 
 ## 插件必备文档
 
-每个插件都必须在自己的项目根目录保留以下四份 Markdown 文件。此要求适用于公开、私有和旧布局中的插件，也适用于仅提供终端操作的插件。四份文件随插件源码纳入对应的 Git 仓库。
+每个插件须保留以下五份 Markdown 文件，默认放在插件根目录。此要求适用于公开、私有和旧布局中的插件，也适用于仅提供终端操作的插件。五份文件随插件源码纳入对应的 Git 仓库。
 
 | 文件 | 回答的问题 | 最低内容要求 |
 | --- | --- | --- |
 | `AGENTS.md` | AI 应该怎么工作？ | 技术栈、目录与入口、编码规则、开发和验证流程。 |
 | `DESIGN.md` | 产品应该呈现什么视觉效果？ | 设计理念、配色、字体、布局、组件外观与动效。 |
 | `COMPONENTS.md` | 具体组件应该怎么设计和复用？ | 组件清单、属性或输入、状态、交互及复用规则。 |
+| `PRODUCT.md` | 产品服务谁、解决什么长期问题？ | 目标用户、产品定位、核心任务和长期约束。 |
 | `PRD.md` | 产品究竟需要实现什么功能？ | 产品目标、功能范围、用户流程与可复现的验收标准。 |
 
-各文件可引用插件现有文档与源码，根文件应说明其用途和适用范围。没有专用 UI 的插件仍须有四份文件，可在设计与组件文档中记录终端菜单、输出反馈和适用的交互规则。计划中的功能、当前实现和实际验收结果应明确标记。
+DesignForge（`design-yeyunby-designforge`）的 `AGENTS.md` 和 `PRODUCT.md` 放在插件根目录，`PRD.md` 沿用 `docs/product/`，`DESIGN.md` 和 `COMPONENTS.md` 沿用 `docs/design/`。通过插件的 `AGENTS.md` 查找正文。
 
-创建或接入插件时检查四份文件及其引用。维护插件时，将需求、视觉、组件或开发流程的变化同步到对应文档。
+各文件可引用插件现有文档与源码，文档应说明用途和适用范围。`PRODUCT.md` 与 `PRD.md` 分别保留，可以互相引用。仅提供终端操作的插件可在设计与组件文档中记录终端菜单、输出反馈和适用的交互规则。计划中的功能、当前实现和实际验收结果应明确标记。
+
+新建、接入或迁移插件目录时补齐五份文件，并核对内容和引用。已接入的存量插件在下一次涉及产品定位、需求或目录迁移时补齐。日常维护时，将产品定位、需求、视觉、组件或开发流程的变化同步到对应文档。
 
 ## 插件目录与日志
+
+新建自研插件和正在实施目录迁移的自研插件在根目录下使用 `app/` 存放应用源码、静态资源源码、依赖清单、锁文件、构建配置和测试。前后端分离时使用 `app/frontend/` 和 `app/backend/`。根目录保留 `manifest.json`、综合 BAT、卡片图标及插件文档入口，其他操作入口放在 `script/`。数据、日志和打包产物按插件根目录或宿主分配路径独立定位。存量插件在单独的迁移任务中采用该布局，ToolOrbit 宿主沿用 `src/` 和 `src-tauri/`。见[技术栈目录模板](../.agents/skills/toolorbit-project-layout/references/stack-layouts.md)。
+
+新建和迁移自研插件交付时，检查源码归属及启动、构建脚本的实际工作目录，核对 Manifest、综合 BAT 和卡片图标仍从插件根目录定位。按[应用目录交付验收](../.agents/skills/toolorbit-project-layout/references/integration.md#应用目录交付验收)和适用的[源码目录迁移验收](../.agents/skills/toolorbit-project-layout/references/integration.md#源码目录迁移验收)记录结果。
 
 本机 Web 项目须在侧栏导航底部或顶部导航尾部提供「退出服务」按钮，用于停止本次运行所属的前后端服务进程。见[退出服务与验收](../.agents/skills/toolorbit-project-layout/references/stack-layouts.md#退出服务与验收)。
 
@@ -192,6 +199,7 @@ ToolOrbit 插件必须提供可在工作区内打开的本机 WebUI。入口页�
 | 28715 | DevEnvironmentRestore |
 | 28716 | yeyunby-designforge |
 | 28717 | archive-WebsiteCapture |
+| 28718 | automation-WebRecorderDemo |
 | 28754 | GalgameDev |
 | 28765–28769 | Hanime1、VisualAtlas、FrameReview、百度网盘、SupJav，按顺序对应 |
 

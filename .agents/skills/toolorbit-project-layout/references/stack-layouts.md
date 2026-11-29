@@ -1,6 +1,25 @@
 # 技术栈最小目录模板
 
-先按项目的主要入口选择一个模板。有 EXE 发布需求时，叠加 Windows 打包规则。接入ToolOrbit时，在项目根目录登记 Manifest，使用插件脚本规范规定的综合 BAT 和 `script/` 入口。按实际用途创建数据、运行和调试目录。
+以下模板适用于新建自研 ToolOrbit 插件。先按技术栈选择应用结构，有 EXE 发布需求时叠加 Windows 打包规则。现有插件在单独迁移时采用这些模板。ToolOrbit 宿主和独立 myTools 项目沿用各自的源码布局。
+
+```text
+插件根目录/
+├── app/                       # 应用源码、静态资源源码、依赖清单、锁文件、构建配置和测试
+├── script/                    # 启停、检查、安装和打包入口
+├── data/                      # 数据库、用户文件和下载
+├── .runtime/                  # 本机环境、日志和打包产物
+├── .dev/                      # 调试截图、测试数据和排障记录
+├── manifest.json
+├── <插件名>.bat
+├── icon.png                   # 可选，也可使用 icon.svg 或 icon.ico
+└── AGENTS.md、DESIGN.md、COMPONENTS.md、PRODUCT.md、PRD.md
+```
+
+数据、运行和调试目录按需创建。文档路径按[插件必备文档](../../../../plugins/README.md#插件必备文档)执行。
+
+## 小型单体工具或服务
+
+入口、少量业务文件和所需的依赖清单直接放在 `app/`，例如 `app/app.py`。业务职责变多时再拆模块。测试放在应用或所属子项目内，沿用技术栈的测试约定。
 
 ## 退出服务与验收
 
@@ -13,7 +32,7 @@
 ## Tauri＋React／TypeScript
 
 ```text
-项目根目录/
+app/
 ├── package.json、前端锁文件、Vite 配置
 ├── src/
 └── src-tauri/
@@ -21,47 +40,47 @@
     └── src/
 ```
 
-按前端构建配置输出静态文件，并用 Tauri 的 `frontendDist` 指向实际产物。按 Cargo 配置管理构建目录。验证锁文件安装、前端构建和桌面启动。可参照ToolOrbit与 Personal Hub 的布局。 [Tauri 官方通用模板](https://raw.githubusercontent.com/tauri-apps/create-tauri-app/c6f5cf68942f187ba7bb738a49ee505c28e6ca5a/templates/_base_/src-tauri/Cargo.toml.lte) · [React TypeScript 模板](https://github.com/tauri-apps/create-tauri-app/tree/c6f5cf68942f187ba7bb738a49ee505c28e6ca5a/templates/template-react-ts)
+从 `app/` 执行锁文件安装、前端构建和 Tauri 命令。按前端构建配置输出静态文件，并用 Tauri 的 `frontendDist` 指向实际产物。按 Cargo 配置管理构建目录。验证前端构建和桌面启动。 [Tauri 官方通用模板](https://raw.githubusercontent.com/tauri-apps/create-tauri-app/c6f5cf68942f187ba7bb738a49ee505c28e6ca5a/templates/_base_/src-tauri/Cargo.toml.lte) · [React TypeScript 模板](https://github.com/tauri-apps/create-tauri-app/tree/c6f5cf68942f187ba7bb738a49ee505c28e6ca5a/templates/template-react-ts)
 
-Tauri 进程内的 Rust 命令与业务逻辑放在 `src-tauri/src/`。项目另有独立启动的后端服务时，才增设 `backend/`。
+Tauri 进程内的 Rust 命令与业务逻辑放在 `app/src-tauri/src/`。项目另有独立启动的后端服务时，增设 `app/backend/`。
 
 ## Python＋Vite 本机 WebUI
 
-新建前后端分离项目时，使用根目录下的 `backend/` 和 `frontend/`。
+新建前后端分离项目时，使用 `app/backend/` 和 `app/frontend/`。
 
 ```text
-项目根目录/
+app/
 ├── backend/
 │   ├── app.py                         # 组装并启动 Python 服务
 │   ├── requirements.txt 或 pyproject.toml
 │   └── <业务包>/                      # API、业务逻辑和数据库访问，按需拆分
-├── frontend/
-│   ├── package.json、前端锁文件、Vite 配置
-│   └── src/
-├── script/                            # ToolOrbit启动、检查和安装入口
-└── data/                              # 选用项目内持久化时创建
+└── frontend/
+    ├── package.json、前端锁文件、Vite 配置、index.html
+    └── src/
 ```
 
-- Python 服务入口负责组装和启动应用，业务规模小时可以只用 `backend/app.py`。Hanime1 的入口为 `backend/dev_server.py`，业务模块放在 `backend/app/`。VisualAtlas 的根目录 `app.py` 和百度网盘插件的 `src/` 都是可沿用的布局。 [Flask 项目布局](https://github.com/pallets/flask/blob/49943b5a94413a530761350f04e896f76e8d620e/docs/tutorial/layout.rst)
-- Node.js、Go 和独立 Rust 服务也默认放在 `backend/`，入口、依赖清单和锁文件按各自工具约定组织。已有项目可以沿用 `server/`，例如 Artcraft 的 `server/index.mjs`。
-- `script/` 下的 PowerShell 脚本从自身位置确定项目根目录，再定位解释器、服务入口及其所需工作目录。Vite 的 `build.outDir` 和服务的静态入口必须指向同一实际目录，现有项目可继续使用 `web/` 下的产物，例如 VisualAtlas 的 `web/react-dist/`。持久数据独立解析，沿用项目声明的 `data/`、宿主数据路径或显式覆盖。 [Vite 构建选项](https://github.com/vitejs/vite/blob/9a8d1a98922c5e445e8a618b8c27f84c63b9fbff/docs/config/build-options.md)
+- 后端入口负责组装和启动服务。业务规模增加后，在后端业务包内按 API、业务逻辑和存储访问拆模块。Node.js、Go 和独立 Rust 服务同样放在 `app/backend/`，入口、依赖清单和锁文件按各自工具约定组织。 [Flask 项目布局](https://github.com/pallets/flask/blob/49943b5a94413a530761350f04e896f76e8d620e/docs/tutorial/layout.rst)
+- 前端源码按页面或功能组织，将跨页面复用的组件提取到 `components/`。页面、组件、样式和 API 调用都由前端子项目管理。这条约定也适用于纯前端和 Tauri 的前端源码。
+- 前端依赖安装和构建从 `app/frontend/` 执行，后端按自身依赖清单从 `app/backend/` 执行对应命令。Vite 的 `build.outDir` 和后端的静态资源入口必须解析到同一实际目录。持久数据按插件根目录的 `data/`、宿主分配路径或显式覆盖独立解析。 [Vite 构建选项](https://github.com/vitejs/vite/blob/9a8d1a98922c5e445e8a618b8c27f84c63b9fbff/docs/config/build-options.md)
 - 应用此模板或迁移已有项目时，验证前端构建、服务首页和静态资源加载。接入ToolOrbit时分别走查独立和托管启动。测试使用隔离数据，迁移完成后核对原数据读取。
+- 旧布局示例包括 Hanime1 的根目录 `backend/`、VisualAtlas 的根目录 `app.py` 和 Artcraft 的根目录 `server/`。
 
 ## 纯 Vite 前端
 
 ```text
-项目根目录/
+app/
 ├── package.json、前端锁文件、Vite 配置
 ├── index.html
 └── src/
 ```
 
-按需添加 `public/`，使用 Vite 默认的 `dist/` 或项目配置的输出路径。忽略 `node_modules/` 和实际生成目录。验证锁文件安装、生产构建和构建后的静态资源加载。纯前端可参照 `ui-fx-library-verify`。`artcraft-3d-studio` 的前端部分也符合该布局，启动仍由本项目的 Node 服务负责。 [Vite 构建选项](https://github.com/vitejs/vite/blob/9a8d1a98922c5e445e8a618b8c27f84c63b9fbff/docs/config/build-options.md)
+按需添加 `app/public/`。从 `app/` 安装依赖并构建，使用 Vite 默认的 `app/dist/` 或项目配置的输出路径。忽略 `node_modules/` 和实际生成目录。验证锁文件安装、生产构建和构建后的静态资源加载。 [Vite 构建选项](https://github.com/vitejs/vite/blob/9a8d1a98922c5e445e8a618b8c27f84c63b9fbff/docs/config/build-options.md)
 
 ## 模型插件
 
 ```text
 项目根目录/
+├── app/           # 自研界面和适配代码，按需创建
 ├── 项目名.bat
 ├── script/
 └── .runtime/
@@ -75,7 +94,7 @@ Tauri 进程内的 Rust 命令与业务逻辑放在 `src-tauri/src/`。项目另
 
 ```text
 项目根目录/
-├── 现有 .spec 或 Tauri 打包配置
+├── app/           # 内含 .spec 或按技术栈组织的 Tauri 打包配置
 ├── script/build-exe.bat、script/build-exe.ps1
 ├── .runtime/
 │   ├── build/
