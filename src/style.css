@@ -761,20 +761,21 @@ body { background: radial-gradient(ellipse at 78% 10%, rgba(14,112,116,.30), tra
 .plugin-task-list .plugin-card-shell[data-selected="true"] > .plugin-card-surface { background: #1d3b35; }
 .plugin-task-list[data-view="list"] .plugin-card-shell[data-tilted]:not([data-drop-position]) > .plugin-card-surface { transform: none; box-shadow: none; }
 .plugin-task-list .plugin-card-copy small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.plugin-task-list .plugin-card-heading > .state { flex: 0 0 auto; }
+.plugin-task-list .plugin-card-heading { flex-wrap: wrap; gap: 8px; }
+.plugin-task-list .plugin-card-heading .plugin-card-button { flex-basis: 172px; }
+.plugin-card-operations { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.plugin-card-operations > .state { flex: 0 0 auto; }
+.plugin-card-operations .plugin-service-actions { gap: 6px; margin: 0; }
 .plugin-task-list[data-view="cards"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; align-items: stretch; }
 .plugin-task-list[data-view="cards"] .plugin-card-surface { height: 100%; border-radius: 14px; }
 .plugin-task-list[data-view="cards"] .plugin-card-heading { display: grid; grid-template-rows: 1fr auto; align-items: start; gap: 12px; min-height: 110px; height: 100%; }
 .plugin-task-list[data-view="cards"] .plugin-card-button { align-items: flex-start; }
-.plugin-task-list[data-view="cards"] .plugin-card-heading > .state { justify-self: start; }
 .plugin-directory-controls { justify-content: space-between; }
 .plugin-directory-view { gap: 4px; }
 .plugin-status-filters { flex-wrap: wrap; }
 .plugin-task-overview { width: 100%; display: grid; gap: 14px; }
 .plugin-task-overview .actions { flex-wrap: wrap; }
-.plugin-task-controls, .plugin-task-activity { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-input); }
-.plugin-task-controls summary { cursor: pointer; }
-.plugin-task-controls[open] summary { margin-bottom: 10px; }
+.plugin-task-activity { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-input); }
 .plugin-task-activity h3 { margin: 0 0 6px; font-size: 14px; }
 @container plugin-workspace (width < 760px) {
   .plugin-detail { grid-row: auto; }

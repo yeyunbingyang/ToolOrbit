@@ -248,12 +248,12 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
     setScanResults(previous => ({ ...previous, [key]: result }));
   }
 
-  function open(item: Tile, target: Target) {
+  function open(item: Tile, target: Target, fromDirectory = false) {
     if (launchResolver.current || pending.current.has(item.id)) return;
     const manifest = item.row?.plugin?.manifest;
     const missingWebConfig = needsWebConfig(manifest);
     const startSession = sessions.find(session => session.target === `plugin:${item.id}` && session.exitCode === null);
-    if (!activeTab && (missingWebConfig || startSession || manifest?.actions?.start?.execution === 'terminal') && !selectPlugin(item.id)) return;
+    if (!activeTab && (fromDirectory || missingWebConfig || startSession || manifest?.actions?.start?.execution === 'terminal') && !selectPlugin(item.id)) return;
     if (missingWebConfig) {
       changePanel(item.id, 'config');
       return;
@@ -492,41 +492,59 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
     return editingMetadata?.id === tile.id ? <MetadataDialog busy={!!operation[tile.id]} close={() => setEditingMetadata(null)}><form className="catalog-panel catalog-form" onSubmit={event => { event.preventDefault(); void perform(tile.id, '正在保存分类', async () => { await saveMetadata(tile.id, { ...metadata(tile.id), category: editingMetadata.category.trim(), tags: [...new Set(editingMetadata.tags.split(/[,，]/).map(value => value.trim()).filter(Boolean))] }); if (editingMetadata.private !== privateIds.includes(tile.id)) { const token = privacyToken(); if (!token) throw new Error('请先解锁隐私空间。分类与标签已保存。'); try { await invoke('privacy', { action: { action: 'set_plugin', token, id: tile.id, private: editingMetadata.private } }); } catch (failure) { throw new Error(`分类与标签已保存，但隐私空间设置未保存：${message(failure)}`); } if (privacyToken() === token) setPrivacyToken(token); } setEditingMetadata(null); }); }}><h2 id="plugin-metadata-title">分类与标签</h2><p>{tile.name}</p>{errors[tile.id] ? <p role="alert" className="feedback">{errors[tile.id]}</p> : null}<fieldset className="catalog-form-fields" disabled={!!operation[tile.id]}><label>分类<input value={editingMetadata.category} onChange={event => setEditingMetadata({ ...editingMetadata, category: event.target.value })} list="plugin-categories" /></label><datalist id="plugin-categories">{categories.map(value => <option key={value} value={value} />)}</datalist><div className="actions" role="group" aria-label="已有分类">{categories.map(value => <button type="button" className="button" key={value} aria-pressed={editingMetadata.category === value} onClick={() => setEditingMetadata({ ...editingMetadata, category: value })}>{value}</button>)}</div><label>标签<input value={editingMetadata.tags} onChange={event => setEditingMetadata({ ...editingMetadata, tags: event.target.value })} placeholder="输入新标签，用逗号分隔" aria-describedby="plugin-tag-help" /><small id="plugin-tag-help" className="skill-muted">可多选已有标签，也可输入自定义标签。</small></label><div className="actions" role="group" aria-label="已有标签">{tags.map(value => { const selected = editingMetadata.tags.split(/[,，]/).map(item => item.trim()).filter(Boolean); return <button type="button" className="button" key={value} aria-pressed={selected.includes(value)} onClick={() => setEditingMetadata({ ...editingMetadata, tags: (selected.includes(value) ? selected.filter(item => item !== value) : [...selected, value]).join('，') })}>{value}</button>; })}</div><label className="check-label"><input type="checkbox" checked={editingMetadata.private} disabled={!privacyToken()} onChange={event => setEditingMetadata({ ...editingMetadata, private: event.target.checked })} />放入隐私空间</label>{!privacyToken() ? <small className="skill-muted">请先解锁隐私空间，再调整此设置。</small> : null}</fieldset><div className="actions"><button className="button primary" disabled={!!operation[tile.id]}>保存</button><button type="button" className="button" disabled={!!operation[tile.id]} onClick={() => setEditingMetadata(null)}>取消</button></div></form></MetadataDialog> : null;
   }
 
-  function renderInspector(item: Tile) {
+  function pluginControls(item: Tile) {
     const id = item.id;
     const configured = !item.row?.error && (!item.row || !!item.row.plugin);
-    const req = requirements[id];
     const current = active(id);
     const startSession = sessions.find(session => session.target === `plugin:${id}` && session.exitCode === null);
-    const last = runtime.runs.find(run => run.target === `plugin:${id}`);
-    const setup = runtime.runs.find(run => run.target === `plugin-action:prepare:${id}` || run.target === `plugin-action:check:${id}`);
-    const logId = id === baiduId ? id : (setup && (!last || setup.started >= last.started) ? setup.id : last?.id);
     const web = id === baiduId || !!item.builtin || !!item.row?.plugin?.manifest.web;
     const online = id === baiduId ? !!baidu?.port : web ? !!current?.webReady : current?.state === 'running' || !!startSession;
     const running = id === baiduId ? !!baidu?.port : !!current || !!startSession;
     const stopping = id === baiduId ? baidu?.state === 'stopping' : current?.state === 'stopping';
     const canStop = id !== baiduId || !!baidu?.managed;
     const busy = !!operation[id] || (id === baiduId && !!baidu?.operation);
+    return { configured, current, startSession, web, online, running, stopping, canStop, busy };
+  }
+
+  function renderServiceActions(item: Tile, controls: ReturnType<typeof pluginControls>, fromDirectory = false) {
+    const { configured, current, startSession, online, running, stopping, canStop, busy } = controls;
+    const runAction = (action: () => void) => {
+      if (!fromDirectory || selectPlugin(item.id)) action();
+    };
+    return <div className="actions plugin-service-actions" role="group" aria-label={`${item.name}服务操作`}>
+      <div className="plugin-switch" role="group" aria-label="服务开关">
+        <button className="button" aria-pressed={running && !stopping} disabled={busy || running || !configured || requirements[item.id]?.hasStart === false} onClick={() => open(item, 'service', fromDirectory)}>运行</button>
+        <button className="button" aria-pressed={!running} disabled={busy || stopping || !running || !canStop} onClick={() => runAction(() => stop(item.id))}>关闭</button>
+      </div>
+      <button className="button" disabled={busy || stopping || !online || !canStop || !!startSession} onClick={() => runAction(() => restart(item.id))}>重启</button>
+      {(item.id === baiduId ? baidu?.forceAvailable : current?.canForce) ? <button className="button danger" disabled={busy} onClick={() => runAction(() => stop(item.id, true))}>强制结束</button> : null}
+    </div>;
+  }
+
+  function renderInspector(item: Tile) {
+    const id = item.id;
+    const req = requirements[id];
+    const controls = pluginControls(item);
+    const { configured, current, startSession, web, online, running, stopping, canStop, busy } = controls;
+    const last = runtime.runs.find(run => run.target === `plugin:${id}`);
+    const setup = runtime.runs.find(run => run.target === `plugin-action:prepare:${id}` || run.target === `plugin-action:check:${id}`);
+    const logId = id === baiduId ? id : (setup && (!last || setup.started >= last.started) ? setup.id : last?.id);
     const menu = sessions.find(session => session.target === `plugin-action:menu:${id}` && session.exitCode === null);
     const terminalSession = menu || startSession;
     const view = panels[id] ?? 'overview';
-    const canOpen = !busy && !stopping && configured && (req?.hasStart !== false || id === baiduId);
+    const hasStart = configured && (req?.hasStart !== false || id === baiduId);
+    const canOpen = !busy && !stopping && hasStart;
+    const missingWebConfig = needsWebConfig(item.row?.plugin?.manifest);
+    const browserAction = (web || missingWebConfig) && <button className="button" disabled={!canOpen} onClick={() => open(item, 'browser')}>浏览器打开</button>;
     const summary = tileStatus(item);
     const status = <span className={`state ${summary.tone}`}><i />{summary.label}</span>;
     const launchActions = <div className="plugin-launch-actions">
-        <div className="actions">
-          {activeTab ? <button className="button primary" disabled={!canOpen} onClick={() => open(item, 'embedded')}>打开</button> : null}
-          <button className="button" disabled={busy || stopping || (!web && !needsWebConfig(item.row?.plugin?.manifest)) || !configured} onClick={() => open(item, 'browser')}>浏览器打开</button>
-        </div>
-        <div className="actions">
-          <div className="plugin-switch" role="group" aria-label="服务开关">
-            <button className="button" aria-pressed={running && !stopping} disabled={busy || running || !configured} onClick={() => open(item, 'service')}>运行</button>
-            <button className="button" aria-pressed={!running} disabled={busy || stopping || !running || !canStop} onClick={() => stop(id)}>关闭</button>
-          </div>
-          <button className="button" disabled={busy || stopping || !online || !canStop || !!startSession} onClick={() => restart(id)}>重启</button>
-          {(id === baiduId ? baidu?.forceAvailable : current?.canForce) ? <button className="button danger" disabled={busy} onClick={() => stop(id, true)}>强制结束</button> : null}
-        </div>
-        </div>;
+      <div className="actions">
+        <button className="button primary" disabled={!canOpen} onClick={() => open(item, 'embedded')}>打开</button>
+        {browserAction}
+      </div>
+      {renderServiceActions(item, controls)}
+    </div>;
     return <section ref={activeTab ? undefined : detailRef} className={activeTab ? 'plugin-inspector glass catalog-panel' : 'plugin-detail glass catalog-panel'} aria-label={`${item.name}详情`} tabIndex={activeTab ? undefined : -1}>
       <header className="plugin-detail-header">
         {!activeTab ? <button type="button" className="button plugin-return" onClick={() => {
@@ -551,15 +569,15 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
         <div className="plugin-service" role="status">{status}
           <span>{operation[id] || (stopping ? baidu?.task === 'paused' && id === baiduId ? '请恢复当前任务，完成后退出' : '正在等待服务退出'
             : current && !online ? '正在启动' : scanResults[id]?.message || item.row?.error)}</span></div>
-        {needsWebConfig(item.row?.plugin?.manifest) ? <p>请先在「脚本配置」中补齐托管 WebUI 设置。</p> : null}
+        {missingWebConfig ? <p>请先在「脚本配置」中补齐托管 WebUI 设置。</p> : null}
         {activeTab ? launchActions : <div className="plugin-task-overview">
           <div className="actions">
-            {canOpen ? <button className="button primary" onClick={() => open(item, 'embedded')}>{online ? '进入工作区' : '打开'}</button>
+            {hasStart ? <button className="button primary" disabled={!canOpen} onClick={() => open(item, 'embedded')}>{online ? '进入工作区' : '打开'}</button>
               : summary.group === 'attention' && item.path ? <button className="button primary" onClick={() => changePanel(id, 'config')}>检查脚本配置</button> : null}
+            {browserAction}
             {configured && summary.group === 'attention' ? <button className="button" disabled={busy} onClick={() => void perform(id, '正在检查环境', () => checkEnvironment(id))}>检查环境</button> : null}
             <button className="button" onClick={() => changePanel(id, 'logs')}>查看运行日志</button>
           </div>
-          <details className="plugin-task-controls"><summary>更多操作</summary>{launchActions}</details>
           <div className="plugin-task-summary">
           <section className="plugin-task-activity" aria-label="需要检查的插件">
             <h3>需要检查</h3>
@@ -641,6 +659,7 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
         <div className="plugin-tiles plugin-task-list" data-view={directoryView} hidden={!!activeTab || locked}>
           {filtered.map(tile => {
             const state = tileStatus(tile);
+            const controls = pluginControls(tile);
             const sortable = statusFilter === 'all' && layout.order.includes(tile.id) && !query.trim() && !selectedCategory && !selectedTag && !favorites;
             const canDrop = () => sortable && !!dragged.current && dragged.current !== tile.id &&
               metadata(dragged.current).favorite === metadata(tile.id).favorite;
@@ -691,7 +710,12 @@ export function PluginDesktop({ invoke, runtime, baidu, refreshBaidu, tabs, acti
               }}>
               <PluginTileIcon key={tile.iconData} icon={tile.icon} source={tile.iconData} />
               <span className="plugin-card-copy"><strong>{tile.name}</strong>{tile.description ? <small>{tile.description}</small> : null}</span>
-            </button><span className={`state ${state.tone}`}><i />{state.label}</span></div>
+            </button>
+            <div className="plugin-card-operations">
+              <span className={`state ${state.tone}`}><i />{state.label}</span>
+              {controls.configured ? renderServiceActions(tile, controls, true) : null}
+            </div>
+            </div>
             </TiltedCard>;
           })}
           {!filtered.length ? <div className="glass overview-empty"><p>{query.trim() || selectedCategory || selectedTag || favorites || statusFilter !== 'all' ? '没有匹配的插件，请调整筛选条件。' : '当前空间没有插件。'}</p>{query.trim() || selectedCategory || selectedTag || favorites || statusFilter !== 'all' ? <button className="button" onClick={() => { setQuery(''); setCategory(''); setTag(''); setFavorites(false); setStatusFilter('all'); }}>清除筛选</button> : null}</div> : null}
