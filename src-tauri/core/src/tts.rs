@@ -88,16 +88,20 @@ pub fn needs_model_download(id: &str, path: &Path, model: &str) -> bool {
             let revision = std::fs::read_to_string(model.join("refs/main")).ok();
             !revision.is_some_and(|revision| {
                 let snapshot = model.join("snapshots").join(revision.trim());
+                let has_weights = |directory: &Path| {
+                    directory.read_dir().is_ok_and(|files| {
+                        files.flatten().any(|file| {
+                            let path = file.path();
+                            path.extension().is_some_and(|ext| ext == "safetensors") && path.is_file()
+                        })
+                    })
+                };
+                let tokenizer = snapshot.join("speech_tokenizer");
                 snapshot.join("config.json").is_file()
-                    && (snapshot.join("model.safetensors").is_file()
-                        || snapshot.read_dir().is_ok_and(|files| {
-                            files.flatten().any(|file| {
-                                file.path()
-                                    .extension()
-                                    .is_some_and(|ext| ext == "safetensors")
-                                    && file.path().is_file()
-                            })
-                        }))
+                    && snapshot.join("generation_config.json").is_file()
+                    && tokenizer.join("config.json").is_file()
+                    && has_weights(&snapshot)
+                    && has_weights(&tokenizer)
             })
         }
         _ => false,
@@ -277,6 +281,28 @@ pub fn qwen_check(python: &Path, root: &Path, cache: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn qwen_download_is_required_until_the_speech_tokenizer_is_cached() {
+        let root = tempfile::tempdir().unwrap();
+        let model = "1.7B-CustomVoice";
+        let cache = root.path().join(format!(
+            ".runtime/model-cache/models--Qwen--Qwen3-TTS-12Hz-{model}"
+        ));
+        let snapshot = cache.join("snapshots/revision");
+        let tokenizer = snapshot.join("speech_tokenizer");
+        std::fs::create_dir_all(cache.join("refs")).unwrap();
+        std::fs::create_dir_all(&tokenizer).unwrap();
+        std::fs::write(cache.join("refs/main"), "revision").unwrap();
+        for file in ["config.json", "generation_config.json", "model.safetensors"] {
+            std::fs::write(snapshot.join(file), "").unwrap();
+        }
+        assert!(needs_model_download("qwen3-tts", root.path(), model));
+        std::fs::write(tokenizer.join("config.json"), "").unwrap();
+        assert!(needs_model_download("qwen3-tts", root.path(), model));
+        std::fs::write(tokenizer.join("model.safetensors"), "").unwrap();
+        assert!(!needs_model_download("qwen3-tts", root.path(), model));
+    }
 
     #[test]
     fn resolves_current_plugin_roots_and_keeps_legacy_fallback() {
