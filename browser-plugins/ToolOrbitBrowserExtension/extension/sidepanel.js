@@ -6,6 +6,99 @@ import { builtinPlugins } from "./plugins/builtin/index.js";
 import { parseAndGroup, paginate } from "./plugins/ed2k-batch.js";
 
 const $ = (id) => document.getElementById(id);
+
+ 
+// Impeccable animate: shared primary-button feedback for mouse, touch and keyboard.
+// The pressed fill is released immediately; the two ripple rings finish independently.
+const PRIMARY_BUTTON_SELECTOR = "button.primary-button";
+let activePrimaryButton = null;
+let activePointerId = null;
+
+function resolvePrimaryButton(target) {
+  const element = target instanceof Element ? target : target?.parentElement;
+  return element?.closest(PRIMARY_BUTTON_SELECTOR) || null;
+}
+
+function startPrimaryButtonFeedback(button) {
+  if (!button || button.disabled) return;
+  if (activePrimaryButton && activePrimaryButton !== button) {
+    activePrimaryButton.classList.remove("is-pressed");
+  }
+  activePrimaryButton = button;
+  button.classList.add("is-pressed");
+  if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    button.classList.remove("is-rippling");
+    void button.offsetWidth;
+    button.classList.add("is-rippling");
+  }
+}
+
+function releasePrimaryButtonFeedback(button = activePrimaryButton) {
+  if (!button) return;
+  button.classList.remove("is-pressed");
+  if (activePrimaryButton === button) activePrimaryButton = null;
+}
+
+document.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+  const button = resolvePrimaryButton(event.target);
+  if (!button) return;
+  activePointerId = event.pointerId;
+  startPrimaryButtonFeedback(button);
+}, true);
+
+document.addEventListener("pointerup", (event) => {
+  if (activePointerId !== event.pointerId) return;
+  releasePrimaryButtonFeedback();
+  activePointerId = null;
+}, true);
+
+document.addEventListener("pointercancel", (event) => {
+  if (activePointerId !== event.pointerId) return;
+  releasePrimaryButtonFeedback();
+  activePointerId = null;
+}, true);
+
+document.addEventListener("pointerleave", (event) => {
+  if (event.target === activePrimaryButton) releasePrimaryButtonFeedback();
+}, true);
+
+document.addEventListener("lostpointercapture", (event) => {
+  if (event.target === activePrimaryButton) {
+    releasePrimaryButtonFeedback();
+    activePointerId = null;
+  }
+}, true);
+
+document.addEventListener("keydown", (event) => {
+  if (event.repeat || (event.key !== " " && event.key !== "Enter")) return;
+  const button = resolvePrimaryButton(event.target);
+  if (button) startPrimaryButtonFeedback(button);
+}, true);
+
+document.addEventListener("keyup", (event) => {
+  if (event.key !== " " && event.key !== "Enter") return;
+  if (event.target === activePrimaryButton) releasePrimaryButtonFeedback();
+}, true);
+
+document.addEventListener("blur", (event) => {
+  if (event.target === activePrimaryButton) releasePrimaryButtonFeedback();
+}, true);
+
+window.addEventListener("blur", () => {
+  releasePrimaryButtonFeedback();
+  activePointerId = null;
+});
+
+document.addEventListener("animationend", (event) => {
+  if (event.target instanceof HTMLButtonElement
+    && event.target.matches(PRIMARY_BUTTON_SELECTOR)
+    && event.pseudoElement === "::after"
+    && event.animationName === "toolorbit-button-ripple-press") {
+    event.target.classList.remove("is-rippling");
+  }
+}, true);
+
 const browserAutomation = new BrowserAutomationAPI(chrome);
 const packageManager = new PluginPackageManager(chrome.storage.local);
 const packageState = { installed: [], pending: null };
