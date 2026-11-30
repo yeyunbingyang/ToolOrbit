@@ -25,7 +25,8 @@ ToolOrbitBrowserExtension/
 
 - [使用手册](./docs/使用手册.md)
 - [子插件接入手册](./docs/子插件接入手册.md)
-- [HUXLEY 界面设计规范](./docs/UI-DESIGN-HUXLEY.md)
+- [Ice Blue 界面设计规范](./docs/UI-DESIGN-ICE-BLUE.md)
+- [历史 HUXLEY 界面规范](./docs/UI-DESIGN-HUXLEY.md)
 - [Chrome 回归测试清单](./docs/CHROME-QA-CHECKLIST.md)
 - [扩展源码说明](./extension/README.md)
 - [版本变更](./extension/CHANGELOG.md)
