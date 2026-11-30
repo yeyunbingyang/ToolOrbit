@@ -3,15 +3,15 @@ name: Browser Extension QA
 on:
   pull_request:
     paths:
-      - "browser-plugins/LinkBatchPluginBoard/extension/**"
-      - "browser-plugins/LinkBatchPluginBoard/scripts/**"
+      - "browser-plugins/ToolOrbitBrowserExtension/extension/**"
+      - "browser-plugins/ToolOrbitBrowserExtension/scripts/**"
       - ".github/workflows/browser-extension-qa.yml"
   push:
     branches:
       - main
     paths:
-      - "browser-plugins/LinkBatchPluginBoard/extension/**"
-      - "browser-plugins/LinkBatchPluginBoard/scripts/**"
+      - "browser-plugins/ToolOrbitBrowserExtension/extension/**"
+      - "browser-plugins/ToolOrbitBrowserExtension/scripts/**"
       - ".github/workflows/browser-extension-qa.yml"
 
 permissions:
@@ -31,12 +31,12 @@ jobs:
           node-version: 22
 
       - name: Validate manifest, UI references and bundled assets
-        run: node browser-plugins/LinkBatchPluginBoard/scripts/validate-extension.mjs
+        run: node browser-plugins/ToolOrbitBrowserExtension/scripts/validate-extension.mjs
 
       - name: Check JavaScript syntax
         shell: bash
         run: |
-          extension_dir="browser-plugins/LinkBatchPluginBoard/extension"
+          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
           count=0
           while IFS= read -r -d '' file; do
             echo "Checking $file"
@@ -49,7 +49,7 @@ jobs:
       - name: Run existing extension smoke tests
         shell: bash
         run: |
-          extension_dir="browser-plugins/LinkBatchPluginBoard/extension"
+          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
           count=0
           for test_file in "$extension_dir"/tests/*.smoke.mjs; do
             test -f "$test_file"
@@ -63,7 +63,7 @@ jobs:
       - name: Build distributable ZIP
         shell: bash
         run: |
-          extension_dir="browser-plugins/LinkBatchPluginBoard/extension"
+          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
           version="$(node -p "JSON.parse(require('node:fs').readFileSync('$extension_dir/manifest.json', 'utf8')).version")"
           archive="$GITHUB_WORKSPACE/ToolOrbit_Browser_Extension.zip"
           (cd "$extension_dir" && zip -qr "$archive" .)

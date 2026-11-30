@@ -4,7 +4,7 @@
   "name": "Hello Declarative Plugin",
   "version": "1.0.0",
   "description": "演示 V1.7 声明式插件包：读取标签页、查看当前网页信息和查找页面元素。",
-  "author": "Link Batch Plugin Board",
+  "author": "ToolOrbit",
   "type": "declarative",
   "minAppVersion": "1.7.0",
   "capabilities": [

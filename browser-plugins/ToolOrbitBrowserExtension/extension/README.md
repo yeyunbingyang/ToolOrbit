@@ -127,7 +127,7 @@ Retained as an independent plugin: parse links, group filenames, paginate, copy 
 1. Extract the ZIP.
 2. Open `chrome://extensions`.
 3. Enable Developer mode.
-4. Click **Load unpacked** and select the extracted `LinkBatchPluginBoard` folder.
+4. Click **Load unpacked** and select the `browser-plugins/ToolOrbitBrowserExtension/extension/` folder.
 5. For an existing unpacked extension, back up the old folder, replace source files and click Reload. Keep the same extension folder/ID to preserve local storage. The package manager stores imported package manifests and version history in extension local storage.
 6. V1.8 adds one required host permission, `http://127.0.0.1/*`, for the capture and reading local services. Other website access stays optional and user-approved.
 
@@ -162,4 +162,4 @@ node --experimental-default-type=module tests/site-integrations.smoke.mjs
 
 The repository runs a pull-request check for Manifest V3 metadata, local resource references, side-panel element bindings, bundled artwork, JavaScript syntax and the four existing smoke-test suites (Browser Automation API, Plugin Package Manager, Plugin Runtime and Site Integrations). A distributable ZIP is uploaded as a GitHub Actions artifact after successful validation.
 
-For real-browser interaction and visual checks, follow the Chrome QA checklist in the LinkBatchPluginBoard docs. Automated checks do not replace loading the unpacked extension in Chrome.
+For real-browser interaction and visual checks, follow the Chrome QA checklist in `browser-plugins/ToolOrbitBrowserExtension/docs/`. Automated checks do not replace loading the unpacked extension in Chrome.

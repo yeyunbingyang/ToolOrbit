@@ -1,4 +1,4 @@
-# Link Batch Plugin Board — Plugin SDK V1.7
+# ToolOrbit 浏览器扩展 — Plugin SDK V1.7
 
 ## What changed
 

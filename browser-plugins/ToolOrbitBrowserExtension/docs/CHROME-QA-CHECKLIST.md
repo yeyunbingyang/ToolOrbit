@@ -6,7 +6,7 @@
 
 - Chrome 版本：116 或更新版本
 - 加载方式：打开 chrome://extensions，开启开发者模式并加载已解压的扩展程序
-- 加载目录：browser-plugins/LinkBatchPluginBoard/extension/
+- 加载目录：browser-plugins/browser-plugins/ToolOrbitBrowserExtension/extension/
 - 建议窗口：桌面浏览器，侧栏分别调整至约 320px、360px、400px、480px
 - 测试前：备份当前扩展目录与需要保留的插件包；不要先卸载原扩展
 
