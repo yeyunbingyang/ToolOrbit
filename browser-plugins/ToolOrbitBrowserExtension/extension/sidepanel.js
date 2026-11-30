@@ -106,7 +106,7 @@ function applyPluginBoardFilters() {
   if (!host) return;
 
   const query = normalizeBoardSearch($("pluginSearch")?.value || "");
-  const terms = query.split(/\\s+/).filter(Boolean);
+  const terms = query.split(/\s+/).filter(Boolean);
   const cards = [...host.querySelectorAll(".plugin-card")];
   let visible = 0;
 

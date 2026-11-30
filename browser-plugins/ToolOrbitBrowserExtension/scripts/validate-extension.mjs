@@ -174,11 +174,11 @@ check("Plugin board quick search and category filters are available", () => {
   assert.match(html, /data-plugin-filter="content"/);
   assert.match(html, /data-plugin-filter="tools"/);
   assert.match(html, /id="pluginSearchEmpty"/);
-  assert.match(js, /function applyPluginBoardFilters\\(\\)/);
-  assert.match(js, /event\\.key\\.toLowerCase\\(\\) === "k"/);
-  assert.match(js, /event\\.key === "\\/"/);
-  assert.match(css, /#boardView \\.module-search:focus-within/);
-  assert.match(css, /#boardView \\.plugin-card\\[hidden\\]/);
+  assert.ok(js.includes("function applyPluginBoardFilters()"));
+  assert.ok(js.includes('event.key.toLowerCase() === "k"'));
+  assert.ok(js.includes('event.key === "/"'));
+  assert.ok(css.includes("#boardView .module-search:focus-within"));
+  assert.ok(css.includes("#boardView .plugin-card[hidden]"));
 });
 
 console.log("\n" + checks.length + " checks passed; " + failures.length + " failed.");
