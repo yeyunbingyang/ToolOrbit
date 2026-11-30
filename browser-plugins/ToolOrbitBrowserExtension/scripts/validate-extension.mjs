@@ -137,9 +137,13 @@ check("CSS local URL assets exist", () => {
   for (const reference of references) assertInsideExtension(reference, "CSS url()");
 });
 
-check("HUXLEY hero artwork is bundled locally", () => {
-  assert.ok(existsSync(path.join(extensionDir, "assets", "huxley-hero.webp")));
-  assert.match(css, /url\(["']?assets\/huxley-hero\.webp["']?\)/);
+check("Ice Blue tokens and pixel-flower button texture are present", () => {
+  assert.match(css, /--navy:\s*#144372/i);
+  assert.match(css, /--blue:\s*#2d87e4/i);
+  assert.match(css, /--ice:\s*#ecf6ff/i);
+  assert.match(css, /data:image\/png;base64,/i);
+  assert.match(css, /@keyframes\s+toolorbit-ripple/i);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/i);
 });
 
 check("No remote or inline JavaScript is embedded in side panel HTML", () => {
