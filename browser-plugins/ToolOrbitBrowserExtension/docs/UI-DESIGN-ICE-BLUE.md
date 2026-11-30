@@ -1,6 +1,6 @@
 # ToolOrbit Browser Extension — Ice Blue UI
 
-> Active visual system · V1.9.0  
+> Active visual system · V1.9.1  
 > Reference basis: user-provided `reva-button-lab.html` (Revaprasetya button study)
 
 ## 1. Design direction
@@ -43,37 +43,41 @@ The interface uses one blue hue for focus, glow and ripple. Avoid introducing un
 
 ## 5. Button system
 
-### Resting state
-- Background: `#144372`
-- Text: `#FFFFFF`
-- Small radius: `5px`
-- Font weight: `500`
-- Letter spacing: approximately `-.05em`
+### Layer structure
 
-### Hover and focus
-- Background changes to `#2D87E4`.
-- Add a 1px blue outline and a soft 22px blue halo.
-- Arrow affordances translate horizontally by approximately 4px.
-- Keyboard focus uses a visible 2px blue outline with 3px offset.
+The featured homepage CTA uses three independent visual layers, following the supplied `reva-button-lab.html`:
 
-### Texture and ripple
-- Use the reference's pixel-dither flower texture as a low-opacity button overlay (`opacity: .2`).
-- The hover ripple expands from the button bounds and fades out.
-- Use two staggered visual rings; keep the effect CSS-only and lightweight.
-- Active state should feel immediate and pressed; disabled state removes the glow and keeps clear contrast.
+1. **Button surface** — deep navy resting fill, bright blue hover / pressed fill.
+2. **Pixel flower texture** — `.button-texture > .button-flower`, clipped to the button's rounded bounds. It uses the original 421×163 PNG, displayed at approximately 280.864×109 CSS pixels at the reference scale, with `opacity: .2`. The texture is used only on the homepage's featured CTA; other primary actions remain quieter.
+3. **Two ripple rings** — `::before` and `::after` are independent pseudo-elements behind the label. Each expands an 18px transparent blue ring beyond the button bounds. The second ring starts 180ms after the first.
+
+The button itself must keep `overflow: visible` so the ripple rings are not clipped. Only the nested texture layer uses `overflow: hidden` to clip the flower to the button radius.
+
+### Hover
+
+- Only fine-pointer devices receive the hover interaction.
+- Background color changes from `#144372` to `#2D87E4` over approximately 250ms.
+- The blue outline / halo eases over approximately 600ms.
+- The two rings run for 1.4s and 1.6s, with the second delayed by 180ms.
+- The arrow moves 4px to the right.
+
+### Press, release and keyboard
+
+- Pointer down and keyboard Space / Enter set the immediate `is-pressed` state and start a fresh pair of ripple animations.
+- Pointer up releases the blue pressed fill immediately, while `is-rippling` remains until the second ring's `animationend` event. This prevents a quick click from cutting off the feedback.
+- `pointercancel`, `pointerleave`, `lostpointercapture`, element blur and window blur clear the pressed state.
+- Disabled buttons do not trigger the interaction.
+- Secondary buttons retain their quiet ice-blue hover and do not compete with the primary CTA.
 
 ## 6. Motion and feedback
 
 - Shared easing: `cubic-bezier(.16,1,.3,1)`.
-- Button color transition: approximately `250ms`.
-- Hover halo transition: approximately `600ms`.
-- Ripple duration: approximately `1.4s`, with a second ring visually offset.
-- Cards may lift slightly on hover and gain a restrained blue border/shadow.
-- Respect `prefers-reduced-motion`.
-
-### Water effect scope
-
-The reference page includes a WebGL water simulation that refracts the entire page. ToolOrbit uses the lightweight CSS ripple and restrained blue surface highlights instead of importing that full-page WebGL simulation into the extension side panel. This keeps the extension responsive and avoids adding a high-cost rendering loop to functional views.
+- Button color transition: approximately 250ms.
+- Hover halo transition: approximately 600ms.
+- First ripple: 1.4s; second ripple: 1.6s with a 180ms delay; both expand 18px.
+- The effect is non-blocking. It never delays the button's actual click action or moves neighboring content.
+- Respect `prefers-reduced-motion`: disable the expanding rings and arrow movement while preserving the immediate blue state change and visible keyboard focus.
+- Use CSS only for the side-panel button effect. Do not run the reference page's full-page WebGL water simulation inside the functional extension panel.
 
 ## 7. Functional page coverage
 
@@ -98,7 +102,7 @@ The visual system applies consistently to:
 
 ## 9. Functional invariants
 
-V1.9.0 is a visual replacement only. Keep unchanged:
+V1.9.1 is a visual replacement only. Keep unchanged:
 
 - Manifest V3 and the existing extension key / ID
 - Permissions and optional host permissions
