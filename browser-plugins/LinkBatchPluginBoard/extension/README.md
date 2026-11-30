@@ -149,3 +149,9 @@ node --experimental-default-type=module tests/browser-api.smoke.mjs
 node --experimental-default-type=module tests/plugin-package-manager.smoke.mjs
 node --experimental-default-type=module tests/site-integrations.smoke.mjs
 ```
+
+## Automated QA and Chrome regression
+
+The repository runs a pull-request check for Manifest V3 metadata, local resource references, side-panel element bindings, bundled artwork and JavaScript syntax. A distributable ZIP is uploaded as a GitHub Actions artifact after successful validation.
+
+For real-browser interaction and visual checks, follow the Chrome QA checklist in the LinkBatchPluginBoard docs. Automated checks do not replace loading the unpacked extension in Chrome.

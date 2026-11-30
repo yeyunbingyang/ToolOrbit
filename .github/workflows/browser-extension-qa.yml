@@ -1,0 +1,64 @@
+name: Browser Extension QA
+
+on:
+  pull_request:
+    paths:
+      - "browser-plugins/LinkBatchPluginBoard/extension/**"
+      - "browser-plugins/LinkBatchPluginBoard/scripts/**"
+      - ".github/workflows/browser-extension-qa.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "browser-plugins/LinkBatchPluginBoard/extension/**"
+      - "browser-plugins/LinkBatchPluginBoard/scripts/**"
+      - ".github/workflows/browser-extension-qa.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate and package Chrome extension
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate manifest, UI references and bundled assets
+        run: node browser-plugins/LinkBatchPluginBoard/scripts/validate-extension.mjs
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          extension_dir="browser-plugins/LinkBatchPluginBoard/extension"
+          count=0
+          while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --check --input-type=module < "$file"
+            count=$((count + 1))
+          done < <(find "$extension_dir" -type f -name '*.js' -print0)
+          test "$count" -gt 0
+          echo "Checked $count JavaScript files."
+
+      - name: Build distributable ZIP
+        shell: bash
+        run: |
+          extension_dir="browser-plugins/LinkBatchPluginBoard/extension"
+          version="$(node -p "JSON.parse(require('node:fs').readFileSync('$extension_dir/manifest.json', 'utf8')).version")"
+          archive="$GITHUB_WORKSPACE/ToolOrbit_Browser_Extension.zip"
+          (cd "$extension_dir" && zip -qr "$archive" .)
+          echo "Built ToolOrbit Browser Extension $version"
+
+      - name: Upload installable extension package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ToolOrbit-Browser-Extension
+          path: ToolOrbit_Browser_Extension.zip
+          if-no-files-found: error
+          retention-days: 14
