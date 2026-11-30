@@ -126,3 +126,39 @@ test('个人资料操作限于指定目录，移动与重命名拒绝覆盖同�
   assert.equal((await move('新目录', '', '已整理')).status, 200);
   assert.equal(fs.readFileSync(path.join(root, '已整理', '记录.txt'), 'utf8'), '原文');
 });
+
+test('手动保存仅接受同源请求并从工作区文件读回数据', async t => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'resume-save-test-'));
+  const target = path.join(fixture, 'data', 'workspace.json');
+  const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.mjs')], {
+    env: { ...process.env, PORT: '0', OPEN_BROWSER: '0', RESUME_WORKSPACE_FILE: target },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  t.after(() => {
+    if (child.exitCode === null) child.kill();
+    fs.rmSync(fixture, { recursive: true, force: true });
+  });
+  const { url } = await waitForReady(child);
+  const post = (body, headers = {}) => fetch(url + '/api/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: url, ...headers },
+    body: JSON.stringify(body)
+  });
+  const payload = { app: 'Resume Studio', version: '3.0', resume: { basics: { name: '保存测试' } }, masterResume: { basics: { name: '保存测试' } }, variants: [], activeVariantId: null };
+  const workspaceUrl=url+'/api/workspace';
+  assert.equal((await fetch(workspaceUrl)).status, 204);
+  assert.equal((await post(payload, { Origin: 'http://example.com' })).status, 403);
+  assert.equal((await post({ variants: [] })).status, 400);
+  assert.equal((await post({ ...payload, resume: [] })).status, 400);
+  assert.ok(!fs.existsSync(target));
+  const response = await post(payload);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.ok, true);
+  assert.deepEqual(fs.readdirSync(path.dirname(target)),['workspace.json']);
+  assert.equal(JSON.parse(fs.readFileSync(target, 'utf8')).resume.basics.name, '保存测试');
+  assert.equal((await fetch(workspaceUrl,{headers:{Origin:'http://example.com'}})).status,403);
+  assert.equal((await fetch(workspaceUrl,{headers:{'Sec-Fetch-Site':'same-site'}})).status,403);
+  assert.deepEqual((await (await fetch(workspaceUrl)).json()).workspace,payload);
+  assert.equal((await fetch(url + '/api/save')).status, 404);
+});

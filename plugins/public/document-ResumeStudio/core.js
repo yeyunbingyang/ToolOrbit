@@ -61,9 +61,38 @@
     }
     return {ok:true,css};
   }
-  function sortByStartDate(items){
-    const dateKey=value=>{const m=/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(String(value||'').trim());if(!m)return '';const month=Number(m[2]||1),day=Number(m[3]||1);if(month<1||month>12||day<1||day>31)return '';return `${m[1]}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;};
-    return arr(items).map((item,index)=>({item,index,date:dateKey(item?.startDate)})).sort((a,b)=>b.date.localeCompare(a.date)||a.index-b.index).map(x=>x.item);
+  // 把 2024、2024-06、2024-06-30 归一为可比较的 YYYY-MM-DD；缺失或非法时间返回空串。
+  function dateSortKey(value){
+    const m=/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(String(value||'').trim());
+    if(!m)return '';
+    const month=Number(m[2]||1),day=Number(m[3]||1);
+    if(month<1||month>12||day<1||day>31)return '';
+    return `${m[1]}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
   }
-  return {example,clone,esc,clean,arr,lines,shortDate,normalizeResume,normalizeFlexibleSectionOrder,moveItem,completion,validUrl,validateCustomCSS,sortByStartDate};
+  // 结束时间留空表示"至今"，排序时视为比任何具体日期都新。
+  const OPEN_ENDED_KEY='9999-12-31';
+  // 返回按"最近 → 最久"排列的原始下标：先比开始时间倒序，同一开始时间比结束时间倒序，仍相同则保持录入顺序。
+  // 没有开始时间的条目排到最后，避免缺日期的新条目插到简历最前面。
+  function orderByRecency(items){
+    const rows=arr(items).map((item,index)=>({
+      index,
+      start:dateSortKey(item?.startDate),
+      end:dateSortKey(item?.endDate)||OPEN_ENDED_KEY
+    }));
+    rows.sort((a,b)=>{
+      if(a.start!==b.start){
+        if(!a.start)return 1;
+        if(!b.start)return -1;
+        return b.start.localeCompare(a.start);
+      }
+      if(a.end!==b.end)return b.end.localeCompare(a.end);
+      return a.index-b.index;
+    });
+    return rows.map(row=>row.index);
+  }
+  function sortByStartDate(items){
+    const list=arr(items);
+    return orderByRecency(list).map(index=>list[index]);
+  }
+  return {example,clone,esc,clean,arr,lines,shortDate,normalizeResume,normalizeFlexibleSectionOrder,moveItem,completion,validUrl,validateCustomCSS,dateSortKey,orderByRecency,sortByStartDate};
 });

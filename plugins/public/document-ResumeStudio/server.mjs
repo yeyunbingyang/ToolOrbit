@@ -1,5 +1,6 @@
 import http from 'node:http';
-import { readFile, writeFile, mkdtemp, rm, access } from 'node:fs/promises';
+import { readFile, writeFile, mkdtemp, rm, access, mkdir, rename, stat } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,16 @@ import { personalFiles } from './personal-files.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const requestedPort = Number(process.env.PORT ?? 28700);
+// 工作区可通过 RESUME_WORKSPACE_FILE 指向独立的测试文件。
+const WORKSPACE_FILE = process.env.RESUME_WORKSPACE_FILE
+  ? path.resolve(process.env.RESUME_WORKSPACE_FILE)
+  : path.join(ROOT, 'data', 'workspace.json');
+const WORKSPACE_LABEL = (() => {
+  const relative = path.relative(ROOT, WORKSPACE_FILE);
+  return relative && !relative.startsWith('..') && !path.isAbsolute(relative)
+    ? relative.split(path.sep).join('/')
+    : WORKSPACE_FILE;
+})();
 
 const files = {
   '/': 'index.html', '/index.html': 'index.html', '/styles.css': 'styles.css', '/resume.css': 'resume.css',
@@ -31,6 +42,7 @@ function send(res, code, body, type = 'application/json;charset=utf-8') {
 }
 
 function createServer() {
+  let workspaceWrites=Promise.resolve();
   const server = http.createServer(async (req, res) => {
     const authority = `127.0.0.1:${server.address().port}`;
     if (req.headers.host !== authority) {
@@ -50,6 +62,61 @@ function createServer() {
         server.closeIdleConnections?.();
       });
       return send(res, 200, JSON.stringify({ ok: true }));
+    }
+    if (url.pathname === '/api/workspace' && req.method === 'GET') {
+      if ((req.headers.origin && req.headers.origin !== `http://${authority}`) ||
+          (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
+        return send(res, 403, JSON.stringify({ error: '请求来源无效' }));
+      }
+      try {
+        await workspaceWrites;
+        const workspace=JSON.parse(await readFile(WORKSPACE_FILE,'utf8'));
+        const savedAt=(await stat(WORKSPACE_FILE)).mtime.toISOString();
+        return send(res, 200, JSON.stringify({workspace,file:WORKSPACE_LABEL,savedAt}));
+      } catch (error) {
+        if (error.code==='ENOENT') return send(res, 204);
+        return send(res, 500, JSON.stringify({ error: '读取本机工作区失败' }));
+      }
+    }
+    if (url.pathname === '/api/save' && req.method === 'POST') {
+      if (req.headers.origin !== `http://${authority}` || !/^application\/json\b/i.test(req.headers['content-type'] || '')) {
+        return send(res, 403, JSON.stringify({ error: '请求来源无效' }));
+      }
+      let body = '';
+      try {
+        req.setEncoding('utf8');
+        for await (const chunk of req) {
+          body += chunk;
+          if (body.length > 12_000_000) throw new Error('工作区数据超过 12 MB');
+        }
+      } catch (error) {
+        return send(res, 413, JSON.stringify({ error: error.message }));
+      }
+      let payload;
+      try { payload = JSON.parse(body); } catch { return send(res, 400, JSON.stringify({ error: '工作区 JSON 无法解析' })); }
+      const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+      if (!isObject(payload) || !isObject(payload.resume) ||
+          ('variants' in payload && !Array.isArray(payload.variants))) {
+        return send(res, 400, JSON.stringify({ error: '工作区数据无效' }));
+      }
+      try {
+        const content = JSON.stringify(payload, null, 2);
+        const write=workspaceWrites.then(async()=>{
+          await mkdir(path.dirname(WORKSPACE_FILE), { recursive: true });
+          const temp=`${WORKSPACE_FILE}.${randomUUID()}.tmp`;
+          try {
+            await writeFile(temp,content,'utf8');
+            await rename(temp,WORKSPACE_FILE);
+          } finally {
+            await rm(temp,{force:true}).catch(()=>{});
+          }
+        });
+        workspaceWrites=write.catch(()=>{});
+        await write;
+        return send(res, 200, JSON.stringify({ ok: true, file: WORKSPACE_LABEL, bytes: Buffer.byteLength(content), savedAt: new Date().toISOString() }));
+      } catch (error) {
+        return send(res, 500, JSON.stringify({ error: `写入本地文件失败：${error.message}` }));
+      }
     }
     if (url.pathname === '/personal-files') {
       return personalFiles(req, (code, body) => send(res, code, JSON.stringify(body)));
@@ -126,8 +193,9 @@ async function start() {
       if (port !== requestedPort && requestedPort !== 0) {
         console.log(`提示：原端口 ${requestedPort} 不可用，已自动切换到 ${address.port}。`);
       }
-      console.log(`Resume Studio V3.0.1 已启动：${url}`);
-      console.log('本地简历设计器已启动；数据保存在当前浏览器本地。');
+      console.log(`Resume Studio V3.0.2 已启动：${url}`);
+      console.log('编辑后自动保存；顶部「保存」或 Ctrl+S 可立即保存。');
+      console.log(`工作区位置：${WORKSPACE_LABEL}`);
       console.log('按 Ctrl+C 可停止服务。');
 
       if (process.env.OPEN_BROWSER === '1' && process.platform === 'win32') {

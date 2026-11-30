@@ -22,8 +22,27 @@
   };
   const DEFAULT_ENABLED = ['work','projects','education','skills'];
   const DEFAULT_ORDER = ['work','projects','education','skills','links','certificates','languages','awards','publications','volunteer'];
-  const BASIC_FIELDS = {name:'姓名',age:'年龄',gender:'性别',experience:'工作年限',phone:'电话',email:'邮箱',label:'求职方向',city:'城市',url:'网站'};
-  const BASIC_ORDER = Object.keys(BASIC_FIELDS);
+  // 带时间跨度的模块统一按"最近 → 最久"展示，编辑区、预览、导出共用同一顺序。
+  const RECENCY_SECTIONS = new Set(['work','projects','education','volunteer']);
+  // 抬头字段：key 同时是 basics 上的数据键，title 是默认标题，input 为输入框参数。
+  const BASIC_FIELDS = {
+    name:{title:'姓名',input:{placeholder:'你的姓名'}},
+    age:{title:'年龄',input:{placeholder:'例如：26岁'}},
+    gender:{title:'性别',input:{placeholder:'例如：男'}},
+    experience:{title:'工作年限',input:{placeholder:'例如：1年'}},
+    phone:{title:'电话'},
+    email:{title:'邮箱',input:{type:'email'}},
+    label:{title:'求职方向',input:{placeholder:'例如：Java 后端开发工程师'}},
+    city:{title:'所在城市'},
+    url:{title:'个人网站 / 作品集',input:{type:'url',placeholder:'https://...'}}
+  };
+  const BASIC_KEYS = Object.keys(BASIC_FIELDS);
+  // 个人简介是段落字段，始终成段显示在抬头之后，只支持隐藏和清空。
+  const SUMMARY_KEY = 'summary';
+  const SUMMARY_LABEL = '个人简介';
+  const BASIC_LABEL_MAX = 20;
+  // 空值时仍占位的抬头字段，保持原有"标签：空白"的排版习惯。
+  const BASIC_ALWAYS_SHOWN = new Set(['name','age','gender','experience','phone','email']);
   const FONT_STACKS = {sans:'Inter, "Segoe UI", "Microsoft YaHei", PingFang SC, Arial, sans-serif',chinese:'"Microsoft YaHei", PingFang SC, "Noto Sans SC", Arial, sans-serif',serif:'Georgia, "Noto Serif SC", "Songti SC", serif',mono:'Consolas, "SFMono-Regular", "Microsoft YaHei", monospace'};
   let state = createDefaultState();
   let activeSection = 'basics';
@@ -40,6 +59,8 @@
   let pdfUrl;
   let pdfBusy = false;
   let workspaceReadFailed = false;
+  let hasBrowserWorkspace = false;
+  let workspaceUpdatedAt;
 
   function createDefaultState() {
     const resume = normalizeResume(C.clone(C.example));
@@ -63,6 +84,28 @@
     d.customCSS = String(d.customCSS||'').slice(0,8000);
     return d;
   }
+  function normalizeBasicCustomFields(list) {
+    const seen = new Set();
+    return C.arr(list).filter(x=>x&&typeof x==='object').map((x,index)=>({
+      key: /^bf-[a-z0-9-]+$/i.test(String(x.key||'')) ? String(x.key) : `bf-f${index+1}`,
+      label: (String(x.label||'').trim().slice(0,BASIC_LABEL_MAX)||'自定义字段')
+    })).filter(field=>{
+      if(seen.has(field.key))return false;
+      seen.add(field.key);
+      return true;
+    });
+  }
+  // 只保存与默认标题不同的自定义标题，供"恢复默认"直接删除键值。
+  function normalizeBasicLabels(raw,keys) {
+    const source = raw && typeof raw==='object' && !Array.isArray(raw) ? raw : {};
+    const result = {};
+    for (const key of keys) {
+      if (!BASIC_FIELDS[key]) continue;
+      const text = typeof source[key]==='string' ? source[key].trim().slice(0,BASIC_LABEL_MAX) : '';
+      if (text && text!==BASIC_FIELDS[key].title) result[key]=text;
+    }
+    return result;
+  }
   function normalizeResume(input) {
     const r = C.normalizeResume(input);
     for (const key of Object.keys(MODULES)) r[key] = C.arr(r[key]).filter(x=>x&&typeof x==='object').map(x=>({...x}));
@@ -74,8 +117,14 @@
     for (const custom of r.customSections) if (!enabled.includes(`custom:${custom.id}`)) enabled.push(`custom:${custom.id}`);
     r.meta.enabledSections = [...new Set(enabled)];
     r.meta.hiddenSections = C.arr(r.meta.hiddenSections).map(String).filter(k=>validKeys.has(k));
-    r.meta.basicFieldOrder=C.normalizeFlexibleSectionOrder(r.meta.basicFieldOrder,BASIC_ORDER,BASIC_ORDER);
-    r.meta.hiddenBasicFields=C.arr(r.meta.hiddenBasicFields).filter(k=>BASIC_ORDER.includes(k));
+    r.meta.basicCustomFields=normalizeBasicCustomFields(r.meta.basicCustomFields);
+    // basicDeletedFields 记录被删除的内置字段，避免归一化时又被补回列表。
+    r.meta.basicDeletedFields=[...new Set(C.arr(r.meta.basicDeletedFields).map(String).filter(key=>BASIC_KEYS.includes(key)))];
+    const basicKeys=[...BASIC_KEYS,...r.meta.basicCustomFields.map(field=>field.key)];
+    const activeKeys=basicKeys.filter(key=>!r.meta.basicDeletedFields.includes(key));
+    r.meta.basicFieldLabels=normalizeBasicLabels(r.meta.basicFieldLabels,basicKeys);
+    r.meta.basicFieldOrder=C.normalizeFlexibleSectionOrder(r.meta.basicFieldOrder,activeKeys,activeKeys);
+    r.meta.hiddenBasicFields=C.arr(r.meta.hiddenBasicFields).map(String).filter(key=>activeKeys.includes(key)||key===SUMMARY_KEY);
     const available = r.meta.enabledSections;
     r.meta.sectionOrder = C.normalizeFlexibleSectionOrder(r.meta.sectionOrder,available,DEFAULT_ORDER.filter(k=>available.includes(k)).concat(r.customSections.map(x=>`custom:${x.id}`)));
     r.meta.design = normalizeDesign(r.meta.design||{});
@@ -108,9 +157,12 @@
     for (const key of [STORE,...LEGACY_STORES]) {
       const raw = localStorage.getItem(key);
       if (raw === null) continue;
-      const migrated = migrateSaved(JSON.parse(raw));
+      const saved = JSON.parse(raw);
+      const migrated = migrateSaved(saved);
       if (!migrated) throw new Error('工作区缺少简历数据');
       state = migrated;
+      hasBrowserWorkspace = saved.workspaceUpdatedAt !== null;
+      workspaceUpdatedAt = saved.workspaceUpdatedAt;
       break;
     }
   } catch (error) {
@@ -128,16 +180,120 @@
     const box=$('toast');box.textContent=message;box.classList.toggle('error',isError);box.hidden=false;
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.hidden=true,3600);
   }
+  const SAVE_ENDPOINT='/api/save';
+  const fileMode=window.location.protocol==='file:';
+  const autoSaveDelay=1000;
+  let autoSaveTimer;
+  let revision=0;
+  let savedRevision=0;
+  let draftSaved=false;
+  let writing;
+  let workspaceReady;
+  const clockText=date=>date.toLocaleTimeString('zh-CN',{hour12:false});
+  const DRAFT_HINT='浏览器草稿已保存，点击「保存」或按 Ctrl+S 可立即保存';
+  function paintSaveStatus(mode,text,title) {
+    const el=$('saved-indicator');el.dataset.state=mode;el.textContent=text;if(title)el.title=title;
+  }
+  function setSaveButtonDirty(dirty) {
+    const button=$('save-workspace');if(button)button.dataset.dirty=String(dirty);
+  }
+  function queueAutoSave() {
+    setSaveButtonDirty(true);
+    paintSaveStatus('pending','待自动保存',draftSaved?'浏览器草稿已保存，等待写入本机文件':'等待写入本机文件，浏览器草稿不可用');
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer=setTimeout(()=>saveNow(false),autoSaveDelay);
+  }
+  function markWorkspaceChanged() {
+    revision++;
+    if (!fileMode) queueAutoSave();
+    else if (draftSaved) showBrowserSaved();
+    else {
+      setSaveButtonDirty(true);
+      paintSaveStatus('error','保存失败','浏览器存储不可用，请备份全部简历');
+    }
+  }
+  function nextWorkspaceTimestamp() {
+    return new Date(Math.max(Date.now(),(Date.parse(workspaceUpdatedAt)||0)+1)).toISOString();
+  }
+  function showBrowserSaved() {
+    savedRevision=revision;
+    setSaveButtonDirty(false);
+    paintSaveStatus('draft','浏览器草稿已保存',DRAFT_HINT);
+  }
   function save() {
     if (workspaceReadFailed) return;
-    try {
-      syncActiveVariant();
-      persistWorkspace(state);
-    } catch (error) { $('saved-indicator').textContent='● 保存失败';toast('浏览器存储空间不足，请导出 JSON 备份。',true); }
+    workspaceUpdatedAt=nextWorkspaceTimestamp();
+    syncActiveVariant();
+    saveBrowserDraft();
+    markWorkspaceChanged();
   }
-  function persistWorkspace(workspace) {
-    localStorage.setItem(STORE, JSON.stringify({app:'Resume Studio', version:'3.0', ...workspace}));
-    $('saved-indicator').textContent = '● 已自动保存';
+  function saveBrowserDraft() {
+    try {
+      persistWorkspace(state);
+      draftSaved=true;
+    } catch {
+      draftSaved=false;
+    }
+  }
+  function persistWorkspace(workspace,updatedAt=workspaceUpdatedAt) {
+    localStorage.setItem(STORE, JSON.stringify({app:'Resume Studio',version:'3.0',...workspace,workspaceUpdatedAt:updatedAt}));
+  }
+  function workspaceSnapshot() {
+    return {app:'Resume Studio',version:'3.0',exportedAt:new Date().toISOString(),resume:state.resume,masterResume:state.masterResume,variants:state.variants,activeVariantId:state.activeVariantId};
+  }
+  async function writeWorkspaceFile() {
+    let response;
+    try {
+      response = await fetch(SAVE_ENDPOINT, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...workspaceSnapshot(),workspaceUpdatedAt}),signal:AbortSignal.timeout(10000)});
+    } catch {
+      throw new Error('本地服务未响应');
+    }
+    if (response.status===404||response.status===405) throw new Error('正在运行的本地服务版本较旧，请退出服务后重新启动插件再保存');
+    const result=await response.json().catch(()=>null);
+    if (!response.ok || !result?.ok || !result.file) throw new Error(result?.error||'本地服务返回了无效的保存结果');
+    return result;
+  }
+  async function flushWorkspace(targetRevision) {
+    paintSaveStatus('saving','正在保存…','正在写入本机文件');
+    try {
+      const result=await writeWorkspaceFile();
+      savedRevision=targetRevision;
+      if (revision===targetRevision) {
+        setSaveButtonDirty(false);
+        paintSaveStatus('saved',`已保存 ${clockText(result.savedAt?new Date(result.savedAt):new Date())}`,`已写入 ${result.file}`);
+      }
+      return result;
+    } catch (error) {
+      if (revision===targetRevision) {
+        setSaveButtonDirty(true);
+        paintSaveStatus('error','本机未保存',error.message+(draftSaved?'。浏览器草稿已保留':'。请备份全部简历'));
+      }
+      return {error:error.message};
+    }
+  }
+  async function saveNow(manual=true) {
+    await workspaceReady;
+    if (workspaceReadFailed) {if(manual)toast('工作区读取失败，请先恢复备份再保存。',true);return false;}
+    if (manual) {
+      workspaceUpdatedAt ||= nextWorkspaceTimestamp();
+      syncActiveVariant();
+      saveBrowserDraft();
+    }
+    if (fileMode) {
+      if (draftSaved) showBrowserSaved();
+      toast(draftSaved?'已保存到当前浏览器。':'浏览器存储不可用，请备份全部简历。',!draftSaved);
+      return draftSaved;
+    }
+    const target=revision;
+    clearTimeout(autoSaveTimer);
+    let result;
+    if (writing) result=await writing;
+    if (savedRevision<target || (manual && !result)) {
+      if (!writing) writing=flushWorkspace(revision).finally(()=>{writing=undefined;});
+      result=await writing;
+    }
+    if (manual && result) toast(result.error?`本机保存失败：${result.error}`:`已保存到本机：${result.file}`,Boolean(result.error));
+    return !result?.error;
   }
   function syncActiveVariant() {
     if(!state.activeVariantId){if(JSON.stringify(state.masterResume)!==JSON.stringify(state.resume))state.masterResume=C.clone(state.resume);return;}
@@ -157,22 +313,114 @@
       : `<input id="${id}" data-path="${esc(path)}" type="${type}" maxlength="${opts.maxlength||500}" value="${esc(value??'')}" placeholder="${esc(opts.placeholder||'')}">`;
     return `<div class="form-field ${opts.full?'full':''}"><label for="${id}">${esc(label)}</label>${control}</div>`;
   }
+  function basicFieldLabel(key) {
+    if (key===SUMMARY_KEY) return SUMMARY_LABEL;
+    const custom=arr(state.resume.meta.basicCustomFields).find(field=>field.key===key);
+    if (custom) return custom.label||'自定义字段';
+    return state.resume.meta.basicFieldLabels?.[key]||BASIC_FIELDS[key]?.title||'自定义字段';
+  }
+  function basicFieldPath(key) {return key==='city'?'basics.location.city':`basics.${key}`;}
+  function basicFieldValue(resume,key) {
+    const b=resume.basics||{};
+    return key==='city'?b.location?.city:b[key];
+  }
+  function isCustomBasicField(key) {return arr(state.resume.meta.basicCustomFields).some(field=>field.key===key);}
+  function renameBasicField(key,value) {
+    const label=String(value||'').trim().slice(0,BASIC_LABEL_MAX);
+    if (isCustomBasicField(key)) {
+      const field=state.resume.meta.basicCustomFields.find(item=>item.key===key);
+      if (field) field.label=label||'自定义字段';
+      return;
+    }
+    if (!BASIC_FIELDS[key]) return;
+    const labels={...(state.resume.meta.basicFieldLabels||{})};
+    if (!label||label===BASIC_FIELDS[key].title) delete labels[key]; else labels[key]=label;
+    state.resume.meta.basicFieldLabels=labels;
+  }
+  function focusBasicFieldTitle(key) {
+    const input=$('edit-section').querySelector?.(`[data-basic-rename="${key}"]`);
+    if (!input) return;
+    input.focus?.();
+    input.select?.();
+  }
+  function addBasicField() {
+    const key=`bf-${Date.now().toString(36)}${Math.random().toString(36).slice(2,5)}`;
+    state.resume.meta.basicCustomFields=[...arr(state.resume.meta.basicCustomFields),{key,label:'自定义字段'}];
+    state.resume.meta.basicFieldOrder=[...arr(state.resume.meta.basicFieldOrder),key];
+    state.resume.meta.hiddenBasicFields=arr(state.resume.meta.hiddenBasicFields).filter(item=>item!==key);
+    state.resume.basics[key]='';
+    save();renderEditor();renderPaper();
+    // 先展开字段设置面板，新行可见后才能聚焦标题输入框。
+    const settings=$('edit-section').querySelector?.('.basic-field-settings');if(settings)settings.open=true;
+    focusBasicFieldTitle(key);
+    toast('已添加自定义字段，可直接修改标题并填写内容。');
+  }
+  function deleteBasicField(key) {
+    const label=basicFieldLabel(key);
+    if (isCustomBasicField(key)) {
+      askConfirm('删除自定义字段？',`「${label}」及其内容将从简历抬头移除。`,()=>{
+        state.resume.meta.basicCustomFields=arr(state.resume.meta.basicCustomFields).filter(field=>field.key!==key);
+        state.resume.meta.basicFieldOrder=arr(state.resume.meta.basicFieldOrder).filter(item=>item!==key);
+        state.resume.meta.hiddenBasicFields=arr(state.resume.meta.hiddenBasicFields).filter(item=>item!==key);
+        if (state.resume.basics) delete state.resume.basics[key];
+        save();renderEditor();renderPaper();toast(`已删除字段「${label}」。`);
+      });
+      return;
+    }
+    if (!BASIC_FIELDS[key]) return;
+    askConfirm('删除抬头字段？',`「${label}」将不再显示在简历抬头，已填内容会保留，可在字段设置中恢复。`,()=>{
+      state.resume.meta.basicFieldOrder=arr(state.resume.meta.basicFieldOrder).filter(item=>item!==key);
+      state.resume.meta.basicDeletedFields=[...new Set([...arr(state.resume.meta.basicDeletedFields),key])];
+      state.resume.meta.hiddenBasicFields=arr(state.resume.meta.hiddenBasicFields).filter(item=>item!==key);
+      save();renderEditor();renderPaper();toast(`已删除字段「${label}」，可随时恢复。`);
+    });
+  }
+  function restoreBasicField(key) {
+    if (!BASIC_FIELDS[key]) return;
+    state.resume.meta.basicDeletedFields=arr(state.resume.meta.basicDeletedFields).filter(item=>item!==key);
+    if (!arr(state.resume.meta.basicFieldOrder).includes(key)) state.resume.meta.basicFieldOrder=[...arr(state.resume.meta.basicFieldOrder),key];
+    state.resume.meta.hiddenBasicFields=arr(state.resume.meta.hiddenBasicFields).filter(item=>item!==key);
+    save();renderEditor();renderPaper();toast(`已恢复字段「${BASIC_FIELDS[key].title}」。`);
+  }
   function renderBasicsEditor() {
     const b=state.resume.basics||{};
+    const hidden=new Set(arr(state.resume.meta.hiddenBasicFields));
+    const order=arr(state.resume.meta.basicFieldOrder);
     const photo=b.image&&isImageData(b.image)?`<img src="${b.image}" alt="头像预览">`:'上传照片';
-    return `<div class="edit-heading"><h2>基本信息</h2><p>姓名、联系方式与职业简介会作为简历抬头显示。</p></div>
-      <div class="form-grid">${field('姓名','basics.name',b.name,{placeholder:'你的姓名'})}${field('年龄','basics.age',b.age,{placeholder:'例如：26岁'})}${field('性别','basics.gender',b.gender,{placeholder:'例如：男'})}${field('工作年限','basics.experience',b.experience,{placeholder:'例如：1年'})}${field('联系电话','basics.phone',b.phone)}${field('电子邮箱','basics.email',b.email,{type:'email'})}${field('目标职位 / 职业定位','basics.label',b.label,{placeholder:'例如：Java 后端开发工程师'})}${field('所在城市','basics.location.city',b.location?.city)}${field('个人网站 / 作品集','basics.url',b.url,{type:'url',placeholder:'https://...'})}${field('个人简介','basics.summary',b.summary,{full:true,multiline:true,rows:6,placeholder:'用 2–4 句话介绍你的专业方向、核心能力和代表性成果。'})}</div>
-      <div class="photo-editor" style="margin-top:12px"><div class="photo-preview" id="photo-preview">${photo}</div><div class="photo-actions"><strong>个人照片（可选）</strong><small>建议使用清晰、正式的 JPG / PNG 图片，最大 1.5 MB。</small><div><label class="file-label" for="photo-file">选择照片</label> <button class="tiny-btn danger" type="button" id="remove-photo">移除照片</button><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></div></div><details class="basic-field-settings"><summary>基本字段显示与排序</summary><p>拖动字段调整顺序；隐藏不会删除已填内容。</p><div class="section-order-list">${state.resume.meta.basicFieldOrder.map((key,index)=>{const hidden=state.resume.meta.hiddenBasicFields.includes(key);return `<div class="basic-field-row" draggable="true" data-basic-item="${key}"><span class="basic-field-handle" aria-hidden="true">⠿</span><strong>${esc(BASIC_FIELDS[key])}</strong><button type="button" class="tiny-btn" data-basic-toggle="${key}" aria-label="${hidden?'显示':'隐藏'}${esc(BASIC_FIELDS[key])}">${hidden?'已隐藏':'显示中'}</button><button type="button" class="section-order-btn" data-basic-move="${key}" data-direction="-1" aria-label="${esc(BASIC_FIELDS[key])}上移" ${index===0?'disabled':''}>↑</button><button type="button" class="section-order-btn" data-basic-move="${key}" data-direction="1" aria-label="${esc(BASIC_FIELDS[key])}下移" ${index===BASIC_ORDER.length-1?'disabled':''}>↓</button></div>`;}).join('')}</div></details>`;
+    const inputs=order.map(key=>{
+      const def=BASIC_FIELDS[key]||{};
+      return field(basicFieldLabel(key),basicFieldPath(key),basicFieldValue(state.resume,key),def.input||{});
+    }).join('');
+    const summary=hidden.has(SUMMARY_KEY)?'':field(SUMMARY_LABEL,'basics.summary',b.summary,{full:true,multiline:true,rows:6,placeholder:'用 2–4 句话介绍你的专业方向、核心能力和代表性成果。'});
+    const rows=order.map((key,index)=>{
+      const isHidden=hidden.has(key);
+      const label=basicFieldLabel(key);
+      return `<div class="basic-field-row" draggable="true" data-basic-item="${esc(key)}"><span class="basic-field-handle" aria-hidden="true">⠿</span><input class="basic-field-title" data-basic-rename="${esc(key)}" value="${esc(label)}" maxlength="${BASIC_LABEL_MAX}" aria-label="「${esc(label)}」的标题"><button type="button" class="tiny-btn" data-basic-toggle="${esc(key)}" aria-label="${isHidden?'显示':'隐藏'}${esc(label)}">${isHidden?'已隐藏':'显示中'}</button><button type="button" class="section-order-btn" data-basic-move="${esc(key)}" data-direction="-1" aria-label="${esc(label)}上移" ${index===0?'disabled':''}>↑</button><button type="button" class="section-order-btn" data-basic-move="${esc(key)}" data-direction="1" aria-label="${esc(label)}下移" ${index===order.length-1?'disabled':''}>↓</button><button type="button" class="tiny-btn danger" data-delete-basic="${esc(key)}" aria-label="删除${esc(label)}">删除</button></div>`;
+    }).join('');
+    const summaryHidden=hidden.has(SUMMARY_KEY);
+    const summaryRow=`<div class="basic-field-row is-fixed"><span class="basic-field-handle" aria-hidden="true">¶</span><span class="basic-field-title-static">${SUMMARY_LABEL}（段落）</span><button type="button" class="tiny-btn" data-basic-toggle="${SUMMARY_KEY}" aria-label="${summaryHidden?'显示':'隐藏'}${SUMMARY_LABEL}">${summaryHidden?'已隐藏':'显示中'}</button></div>`;
+    const removed=BASIC_KEYS.filter(key=>!order.includes(key));
+    const restoreRow=removed.length?`<div class="basic-field-restore"><span>已删除：</span>${removed.map(key=>`<button type="button" class="tiny-btn" data-restore-basic="${esc(key)}">＋ ${esc(BASIC_FIELDS[key].title)}</button>`).join('')}</div>`:'';
+    return `<div class="edit-heading"><h2>基本信息</h2><p>抬头字段可增删、改名与排序，姓名、联系方式等会显示在简历顶部。</p></div>
+      <div class="form-grid">${inputs}${summary}</div>
+      <div class="photo-editor" style="margin-top:12px"><div class="photo-preview" id="photo-preview">${photo}</div><div class="photo-actions"><strong>个人照片（可选）</strong><small>建议使用清晰、正式的 JPG / PNG 图片，最大 1.5 MB。</small><div><label class="file-label" for="photo-file">选择照片</label> <button class="tiny-btn danger" type="button" id="remove-photo">移除照片</button><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></div></div>
+      <details class="basic-field-settings"><summary>字段增删、标题与排序</summary><p>拖动 ⠿ 调整顺序；标题名称可直接修改；删除的抬头字段会保留已填内容，可在下方恢复。</p><div class="section-order-list">${rows}${summaryRow}</div><div class="basic-field-actions"><button type="button" class="basic-field-add" data-add-basic-field>＋ 添加自定义字段</button></div>${restoreRow}</details>`;
   }
-  function renderItemEditor(key,item,index) {
+  function renderItemEditor(key,item,index,position) {
     const def=MODULES[key];
     const fields=def.fields.map(([prop,label,opts={}])=>field(label,`${key}.${index}.${prop}`,Array.isArray(item[prop])?item[prop].join(opts.convert==='lines'?'\n':', '):(item[prop]??''),opts)).join('');
-    return `<article class="repeat-card"><div class="repeat-head"><strong>${esc(def.title)} · ${String(index+1).padStart(2,'0')}</strong><button class="tiny-btn danger" type="button" data-delete-section="${key}" data-delete-index="${index}">删除</button></div><div class="form-grid">${fields}</div></article>`;
+    return `<article class="repeat-card"><div class="repeat-head"><strong>${esc(def.title)} · ${String((position??index)+1).padStart(2,'0')}</strong><button class="tiny-btn danger" type="button" data-delete-section="${key}" data-delete-index="${index}">删除</button></div><div class="form-grid">${fields}</div></article>`;
   }
   function renderCustomEditor(custom) {
     const index=state.resume.customSections.findIndex(x=>x.id===custom.id);
     const entries=arr(custom.items).map((item,i)=>`<article class="custom-entry"><div class="repeat-head"><strong>内容条目 ${i+1}</strong><button type="button" class="tiny-btn danger" data-delete-custom-entry="${index}" data-index="${i}">删除</button></div><div class="form-grid">${field('条目标题',`customSections.${index}.items.${i}.title`,item.title)}${field('副标题 / 机构',`customSections.${index}.items.${i}.subtitle`,item.subtitle)}${field('日期 / 时间',`customSections.${index}.items.${i}.date`,item.date)}${field('链接（可选）',`customSections.${index}.items.${i}.url`,item.url,{type:'url'})}${field('内容说明',`customSections.${index}.items.${i}.content`,item.content,{full:true,multiline:true,rows:3})}</div></article>`).join('');
     return `<div class="edit-heading"><h2>${esc(custom.title||'自定义模块')}</h2><p>自由组织证书、专业成果、个人优势、兴趣爱好或其他补充内容。</p></div><div class="custom-section-editor">${field('模块标题',`customSections.${index}.title`,custom.title)}${field('模块副标题（可选）',`customSections.${index}.subtitle`,custom.subtitle)}${field('模块说明（可选）',`customSections.${index}.body`,custom.body,{full:true,multiline:true,rows:3,placeholder:'可写一段说明，也可留空。'})}<div><div class="repeat-head"><strong>条目内容</strong><button type="button" class="tiny-btn" data-add-custom-entry="${index}">＋ 添加条目</button></div>${entries||'<p class="field-help">暂无条目。可以只填写模块说明，也可以添加多条内容。</p>'}</div><button type="button" class="tiny-btn danger" data-remove-custom-section="${index}">删除整个自定义模块</button></div>`;
+  }
+  // 编辑区按与预览一致的顺序展示，但写回数据时仍用原始下标，避免排序打乱录入内容。
+  function entriesInDisplayOrder(key) {
+    const items=arr(state.resume[key]);
+    const indexes=RECENCY_SECTIONS.has(key)?C.orderByRecency(items):items.map((_,index)=>index);
+    return indexes.map(index=>({item:items[index],index}));
   }
   function renderEditor() {
     renderSectionNavigation();
@@ -185,8 +433,12 @@
     }
     const def=MODULES[activeSection];
     if(!def){activeSection='basics';renderEditor();return;}
-    const items=arr(state.resume[activeSection]);
-    root.innerHTML=`<div class="edit-heading"><h2>${esc(def.title)}</h2><p>${esc(def.description)}</p></div>${items.map((item,i)=>renderItemEditor(activeSection,item,i)).join('')}<button class="add-entry" type="button" data-add-section="${activeSection}">＋ 新增${esc(def.title)}条目</button>`;
+    const entries=entriesInDisplayOrder(activeSection);
+    const sortHint=RECENCY_SECTIONS.has(activeSection)
+      ? '<p class="sort-hint"><span aria-hidden="true">↕</span>按开始时间从最近到最久自动排序；结束时间留空表示「至今」。编辑区、预览与导出使用同一顺序。</p>'
+      : '';
+    const emptyHint=entries.length?'':`<p class="empty-hint">还没有${esc(def.title)}条目，点击下方按钮添加第一条。</p>`;
+    root.innerHTML=`<div class="edit-heading"><h2>${esc(def.title)}</h2><p>${esc(def.description)}</p></div>${sortHint}${emptyHint}${entries.map(({item,index},position)=>renderItemEditor(activeSection,item,index,position)).join('')}<button class="add-entry" type="button" data-add-section="${activeSection}">＋ 新增${esc(def.title)}条目</button>`;
   }
   function currentSectionOrder() {
     const enabled=arr(state.resume.meta.enabledSections);
@@ -215,6 +467,7 @@
   function addItem(key) {
     if(!MODULES[key])return;
     state.resume[key].push(MODULES[key].create());save();renderEditor();renderPaper();
+    if(RECENCY_SECTIONS.has(key))toast(`已新增${MODULES[key].title}条目，填写开始时间后会自动排到对应位置。`);
   }
   function addModule(key) {
     if(!MODULES[key])return;
@@ -241,7 +494,7 @@
   }
 
   const paragraph=text=>esc(text||'').replace(/\r?\n/g,'<br>');
-  const formatDate=value=>{const text=String(value||'');return /^[0-9]{4}(-[0-9]{2})?(-[0-9]{2})?$/.test(text)?text.replace('-','.'):text;};
+  const formatDate=value=>{const text=String(value||'');return /^[0-9]{4}(-[0-9]{2})?(-[0-9]{2})?$/.test(text)?text.replace(/-/g,'.'):text;};
   const dateRange=(start,end,openEnded=false)=>{const a=formatDate(start);const b=formatDate(end)||(openEnded&&a?'至今':'');return a&&b?`${a} — ${b}`:a||b;};
   const validHref=url=>C.validUrl(url);
   const linkLabel=(url,label)=>{const href=validHref(url);return href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label||url)}</a>`:esc(label||url||'');};
@@ -249,7 +502,8 @@
   const bulletList=items=>arr(items).filter(Boolean).length?`<ul>${arr(items).filter(Boolean).map(x=>`<li>${paragraph(x)}</li>`).join('')}</ul>`:'';
   function paperSection(key,title,html) {return html?`<section class="paper-section" data-section="${esc(key)}"><h3>${esc(title)}</h3>${html}</section>`:'';}
   function renderStandardSection(key) {
-    const items=key==='work'||key==='projects'?C.sortByStartDate(state.resume[key]):arr(state.resume[key]);let html='';
+    const source=arr(state.resume[key]);
+    const items=RECENCY_SECTIONS.has(key)?C.sortByStartDate(source):source;let html='';
     if(key==='work')html=items.map(w=>`<article class="paper-entry">${titleLine([w.position,w.name].filter(Boolean).join(' · '),dateRange(w.startDate,w.endDate,true),w.location)}${w.summary?`<p>${paragraph(w.summary)}</p>`:''}${bulletList(w.highlights)}</article>`).join('');
     if(key==='projects')html=items.map(p=>`<article class="paper-entry">${titleLine(p.name,dateRange(p.startDate,p.endDate,true),p.role)}${p.url?`<p class="paper-link">${linkLabel(p.url,'项目链接')}</p>`:''}${p.summary?`<p>${paragraph(p.summary)}</p>`:''}${bulletList(p.highlights)}</article>`).join('');
     if(key==='education')html=items.map(e=>`<article class="paper-entry">${titleLine(e.institution,dateRange(e.startDate,e.endDate,true),[e.studyType,e.area,e.score].filter(Boolean).join(' · '))}${e.summary?`<p>${paragraph(e.summary)}</p>`:''}${arr(e.certificates).filter(Boolean).length?`<p class="education-certificates"><strong>相关证书：</strong>${arr(e.certificates).filter(Boolean).map(esc).join('；')}</p>`:''}</article>`).join('');
@@ -275,15 +529,15 @@
   function isImageData(value){return typeof value==='string'&&/^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value)&&value.length<2200000;}
   function renderPaper() {
     const r=state.resume,b=r.basics||{},design=normalizeDesign(r.meta.design||{});
-    const values={name:b.name,age:b.age,gender:b.gender,experience:b.experience,phone:b.phone,email:b.email,label:b.label,city:b.location?.city,url:b.url};
     const hiddenFields=new Set(r.meta.hiddenBasicFields);
     const visibleFields=r.meta.basicFieldOrder.filter(key=>!hiddenFields.has(key));
-    const basicValue=key=>key==='phone'&&b.phone?`<a href="tel:${esc(String(b.phone).replace(/[^+\d]/g,''))}">${esc(b.phone)}</a>`:key==='email'&&b.email?`<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>`:key==='url'&&b.url?linkLabel(b.url,b.url.replace(/^https?:\/\//,'')):esc(values[key]||'');
+    const fieldValue=key=>{const value=basicFieldValue(r,key);return value==null?'':String(value);};
+    const basicValue=key=>{const value=fieldValue(key);if(!value)return '';return key==='phone'?`<a href="tel:${esc(value.replace(/[^+\d]/g,''))}">${esc(value)}</a>`:key==='email'?`<a href="mailto:${esc(value)}">${esc(value)}</a>`:key==='url'?linkLabel(value,value.replace(/^https?:\/\//,'')):esc(value);};
     const photo=design.showPhoto&&isImageData(b.image)?`<div class="paper-photo"><img src="${b.image}" alt="${esc(b.name||'个人照片')}"></div>`:'';
-    const ribbonFields=visibleFields.filter(key=>values[key]||['name','age','gender','experience','phone','email'].includes(key)).map(key=>`<div data-basic-field="${key}"><b>${esc(BASIC_FIELDS[key])}：</b>${basicValue(key)}</div>`).join('');
-    const normalFields=visibleFields.filter(key=>values[key]).map(key=>key==='name'?`<div class="paper-name" data-basic-field="name">${basicValue(key)}</div>`:key==='label'?`<div class="paper-title" data-basic-field="label">${basicValue(key)}</div>`:`<span class="basic-inline-field" data-basic-field="${key}">${esc(BASIC_FIELDS[key])}：${basicValue(key)}</span>`).join('');
+    const ribbonFields=visibleFields.filter(key=>fieldValue(key)||BASIC_ALWAYS_SHOWN.has(key)).map(key=>`<div data-basic-field="${esc(key)}"><b>${esc(basicFieldLabel(key))}：</b>${basicValue(key)}</div>`).join('');
+    const normalFields=visibleFields.filter(key=>fieldValue(key)).map(key=>key==='name'?`<div class="paper-name" data-basic-field="name">${basicValue(key)}</div>`:key==='label'?`<div class="paper-title" data-basic-field="label">${basicValue(key)}</div>`:`<span class="basic-inline-field" data-basic-field="${esc(key)}">${esc(basicFieldLabel(key))}：${basicValue(key)}</span>`).join('');
     const header=design.template==='ribbon'?`<header class="paper-header ribbon-header" data-section="basics"><h3 class="ribbon-heading">基本信息</h3><div class="ribbon-header-content"><div class="ribbon-contact">${ribbonFields}</div>${photo}</div></header>`:`<header class="paper-header" data-section="basics"><div class="paper-identity basic-ordered">${normalFields}</div>${photo}</header>`;
-    const summary=b.summary?`<div class="paper-summary">${paragraph(b.summary)}</div>`:'';
+    const summary=b.summary&&!hiddenFields.has(SUMMARY_KEY)?`<div class="paper-summary">${paragraph(b.summary)}</div>`:'';
     const hidden=new Set(arr(r.meta.hiddenSections));
     const sections=currentSectionOrder().filter(key=>!hidden.has(key)).map(key=>MODULES[key]?renderStandardSection(key):renderCustomSection(key)).filter(Boolean);
     let body='';
@@ -453,7 +707,7 @@
     const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500);
   }
   function exportResumeJSON() {download('resume.json',JSON.stringify(state.resume,null,2),'application/json');toast('已导出简历 JSON。');}
-  function backupWorkspace() {download('resume-studio-v3-backup.json',JSON.stringify({app:'Resume Studio',version:'3.0',exportedAt:new Date().toISOString(),resume:state.resume,masterResume:state.masterResume,variants:state.variants,activeVariantId:state.activeVariantId},null,2),'application/json');toast('已备份全部简历版本。');}
+  function backupWorkspace() {download('resume-studio-v3-backup.json',JSON.stringify(workspaceSnapshot(),null,2),'application/json');toast('已备份全部简历版本。');}
   function chooseExportName(){
     const b=state.resume.basics||{};
     const suggested=[b.experience,b.label,b.name].map(clean).filter(Boolean).join('-')||'个人简历';
@@ -550,15 +804,19 @@
     return migrateSaved(value);
   }
   function replaceWorkspace(workspace, message) {
+    const updatedAt=nextWorkspaceTimestamp();
     try {
-      persistWorkspace(workspace);
+      persistWorkspace(workspace,updatedAt);
     } catch {
       toast('写入工作区失败，当前简历已保留。请检查浏览器存储空间后重试。', true);
       return;
     }
     state = workspace;
+    workspaceUpdatedAt=updatedAt;
     workspaceReadFailed = false;
     activeSection = 'basics';
+    draftSaved=true;
+    markWorkspaceChanged();
     renderVersionControls();
     renderEditor();
     renderDesignControls();
@@ -602,6 +860,9 @@
     const basic=event.target.closest('[data-basic-toggle],[data-basic-move]');
     if(basic?.dataset.basicToggle){const key=basic.dataset.basicToggle;const hidden=new Set(state.resume.meta.hiddenBasicFields);if(hidden.has(key))hidden.delete(key);else hidden.add(key);state.resume.meta.hiddenBasicFields=[...hidden];save();renderEditor();renderPaper();const settings=$('edit-section').querySelector?.('.basic-field-settings');if(settings)settings.open=true;return;}
     if(basic?.dataset.basicMove&&!basic.disabled){state.resume.meta.basicFieldOrder=C.moveItem(state.resume.meta.basicFieldOrder,basic.dataset.basicMove,Number(basic.dataset.direction));save();renderEditor();renderPaper();const settings=$('edit-section').querySelector?.('.basic-field-settings');if(settings)settings.open=true;return;}
+    const addBasic=event.target.closest('[data-add-basic-field]');if(addBasic){addBasicField();const settings=$('edit-section').querySelector?.('.basic-field-settings');if(settings)settings.open=true;return;}
+    const delBasic=event.target.closest('[data-delete-basic]');if(delBasic){deleteBasicField(delBasic.dataset.deleteBasic);return;}
+    const restoreBasic=event.target.closest('[data-restore-basic]');if(restoreBasic){restoreBasicField(restoreBasic.dataset.restoreBasic);return;}
     const add=event.target.closest('[data-add-section]');if(add){addItem(add.dataset.addSection);return;}
     const del=event.target.closest('[data-delete-section]');if(del){askConfirm('删除这条简历记录？','该条目将从当前简历版本中删除。',()=>{state.resume[del.dataset.deleteSection].splice(Number(del.dataset.deleteIndex),1);save();renderEditor();renderPaper();});return;}
     const addCustom=event.target.closest('[data-add-custom-entry]');if(addCustom){const index=Number(addCustom.dataset.addCustomEntry);state.resume.customSections[index].items.push({title:'',subtitle:'',date:'',url:'',content:''});save();renderEditor();renderPaper();return;}
@@ -628,11 +889,17 @@
       updateSectionOrder(C.moveItem(order,activeSection,direction),`${titleOf(activeSection)}已${direction<0?'左移':'右移'}`);
     }));
     $('edit-section').addEventListener('input',handleFieldInput);
-    $('edit-section').addEventListener('dragstart',event=>{const row=event.target.closest('[data-basic-item]');if(!row||event.target.closest('button'))return;draggedBasicField=row.dataset.basicItem;row.classList.add('is-dragging');if(event.dataTransfer){event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',draggedBasicField);}});
+    $('edit-section').addEventListener('dragstart',event=>{const row=event.target.closest('[data-basic-item]');if(!row||event.target.closest('button,input'))return;draggedBasicField=row.dataset.basicItem;row.classList.add('is-dragging');if(event.dataTransfer){event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',draggedBasicField);}});
     $('edit-section').addEventListener('dragover',event=>{const row=event.target.closest('[data-basic-item]');if(!row||!draggedBasicField||row.dataset.basicItem===draggedBasicField)return;event.preventDefault();$('edit-section').querySelectorAll('.basic-field-row.is-drag-over').forEach(x=>x.classList.remove('is-drag-over'));row.classList.add('is-drag-over');});
     $('edit-section').addEventListener('drop',event=>{const row=event.target.closest('[data-basic-item]');if(!row||!draggedBasicField||row.dataset.basicItem===draggedBasicField)return;event.preventDefault();const order=[...state.resume.meta.basicFieldOrder],from=order.indexOf(draggedBasicField),to=order.indexOf(row.dataset.basicItem);if(from<0||to<0)return;order.splice(from,1);order.splice(to,0,draggedBasicField);draggedBasicField=null;state.resume.meta.basicFieldOrder=order;save();renderEditor();renderPaper();const settings=$('edit-section').querySelector?.('.basic-field-settings');if(settings)settings.open=true;});
     $('edit-section').addEventListener('dragend',()=>{draggedBasicField=null;$('edit-section').querySelectorAll('.basic-field-row.is-dragging,.basic-field-row.is-drag-over').forEach(x=>x.classList.remove('is-dragging','is-drag-over'));});
-    $('edit-section').addEventListener('change',event=>{if(event.target.id==='photo-file')uploadPhoto(event.target);});
+    $('edit-section').addEventListener('change',event=>{
+      if(event.target.id==='photo-file'){uploadPhoto(event.target);return;}
+      const rename=event.target.closest?.('[data-basic-rename]');
+      if(!rename)return;
+      renameBasicField(rename.dataset.basicRename,rename.value);save();renderEditor();renderPaper();
+      const settings=$('edit-section').querySelector?.('.basic-field-settings');if(settings)settings.open=true;
+    });
     $('edit-section').addEventListener('click',event=>{if(event.target.id==='remove-photo'){delete state.resume.basics.image;save();renderEditor();renderPaper();toast('已移除个人照片。');}else handleEditorClick(event);});
     $('module-library').addEventListener('click',event=>{const button=event.target.closest('[data-add-module]');if(button&&!button.disabled)addModule(button.dataset.addModule);});
     $('add-custom-section').addEventListener('click',addCustomSection);
@@ -668,6 +935,13 @@
     $('delete-version').addEventListener('click',deleteCurrentVersion);
     $('set-master').addEventListener('click',setCurrentAsMaster);
     $('file-menu-toggle').addEventListener('click',()=>{$('file-menu').hidden=!$('file-menu').hidden;$('file-menu-toggle').setAttribute('aria-expanded',String(!$('file-menu').hidden));});
+    $('save-workspace').addEventListener('click',()=>saveNow());
+    document.addEventListener('keydown',event=>{
+      if(!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey)return;
+      if(String(event.key).toLowerCase()!=='s')return;
+      event.preventDefault();
+      if (!event.repeat) saveNow();
+    });
     document.addEventListener('click',event=>{if(!event.target.closest('.action-menu-wrap')){$('file-menu').hidden=true;$('file-menu-toggle').setAttribute('aria-expanded','false');}});
     $('import-json-trigger').addEventListener('click',()=>$('import-json').click());
     $('restore-workspace-trigger').addEventListener('click',()=>$('restore-workspace').click());
@@ -684,6 +958,12 @@
       const button = event.currentTarget;
       button.disabled = true;
       try {
+        const saved=await saveNow(false);
+        if (!saved && !draftSaved && !workspaceReadFailed) {
+          toast('简历尚未保存，请先保存或备份全部简历。',true);
+          button.disabled=false;
+          return;
+        }
         const response = await fetch('/api/shutdown', { method: 'POST' });
         if (!response.ok) throw new Error();
         button.textContent = '服务已退出';
@@ -707,17 +987,55 @@
     $('preview-fit').addEventListener('click',()=>{manualZoom=null;fitPaper();});
   }
 
+  function renderWorkspace() {
+    renderVersionControls();
+    renderSectionNavigation();
+    renderEditor();
+    renderDesignControls();
+    renderPaper();
+  }
+  async function restoreLocalWorkspace() {
+    try {
+      const response=await fetch('/api/workspace',{signal:AbortSignal.timeout(3000)});
+      if (response.status===204) {
+        if (!revision && hasBrowserWorkspace && workspaceUpdatedAt) markWorkspaceChanged();
+        return;
+      }
+      if (!response.ok) return;
+      const {workspace,file,savedAt}=await response.json();
+      const diskWorkspace=parseWorkspaceBackup(workspace);
+      const diskUpdatedAt=workspace.workspaceUpdatedAt||workspace.exportedAt||savedAt;
+      if (revision) return;
+      if (hasBrowserWorkspace && !workspaceReadFailed && !workspaceUpdatedAt) return;
+      if (hasBrowserWorkspace && Date.parse(workspaceUpdatedAt)>Date.parse(diskUpdatedAt)) {
+        markWorkspaceChanged();
+        return;
+      }
+      state=diskWorkspace;
+      workspaceUpdatedAt=diskUpdatedAt;
+      workspaceReadFailed=false;
+      saveBrowserDraft();
+      renderWorkspace();
+      paintSaveStatus('saved',`已保存 ${clockText(new Date(savedAt))}`,`已从 ${file} 恢复`);
+    } catch {
+      // 本机文件暂不可读时继续使用当前浏览器草稿。
+    }
+  }
   wire();
-  renderVersionControls();
-  renderSectionNavigation();
-  renderEditor();
-  renderDesignControls();
-  renderPaper();
+  renderWorkspace();
   document.fonts?.ready.then(() => schedulePagination());
   if (workspaceReadFailed) {
-    $('saved-indicator').textContent = '● 读取失败，自动保存已暂停';
-    toast('原有工作区读取失败。当前显示示例，恢复有效备份后可继续自动保存。', true);
+    paintSaveStatus('error','读取失败','恢复有效备份后可继续保存');
   } else {
-    save();
+    if (!hasBrowserWorkspace) workspaceUpdatedAt=null;
+    syncActiveVariant();
+    saveBrowserDraft();
+    if (draftSaved) showBrowserSaved();
+    else paintSaveStatus('error','草稿不可用',fileMode?'浏览器存储不可用，请备份全部简历':'浏览器存储不可用，仍可保存到本机文件');
+  }
+  if (!fileMode) {
+    const shell=$('resume-app');
+    shell.inert=true;
+    workspaceReady=restoreLocalWorkspace().finally(()=>{shell.inert=false;});
   }
 })();

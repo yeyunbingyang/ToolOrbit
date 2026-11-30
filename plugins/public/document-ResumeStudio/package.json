@@ -1,6 +1,6 @@
 {
   "name": "resume-studio",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "private": true,
   "description": "本地优先的 HTML 简历设计器，支持多模板、CSS 定制、模块管理与 HTML/PDF 导出",
   "scripts": {
