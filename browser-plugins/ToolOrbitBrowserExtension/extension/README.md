@@ -1,6 +1,23 @@
-# Link Batch Plugin Board V1.8
+# ToolOrbit 浏览器扩展 V1.8.2
 
-Chrome Manifest V3 extension. V1.8 folds the project's three standalone browser extensions into the shared side panel while keeping V1.7 package manager, V1.6 Plugin SDK and V1.5 Browser Automation Engine.
+这是基于 Chrome Manifest V3 的本地浏览器扩展。ToolOrbit 侧栏将插件工作台、插件包管理、开发接口、浏览器自动化和站点集成统一到一个入口。
+
+## V1.8.2 — 中文界面与可读性优化
+
+- 将插件管理器、插件名称、模块分类、状态、权限说明和首页主要入口统一为中文显示。
+- 提高插件管理器标题、插件名称、描述、状态、统计数字和按钮的字号与对比度。
+- 将插件编号、版本、分类和权限拆分为独立信息标签，避免技术元数据挤成一行。
+- 保留 HUXLEY 冷蓝黑工业 HUD、信号红操作强调和现有交互结构。
+- 扩展版本更新为 1.8.2；插件 ID、扩展 ID、权限、数据存储与运行接口保持不变。
+
+## V1.8.1 — HUXLEY Interface
+
+- Rebranded the side panel from Link Batch Plugin Board to ToolOrbit Browser Extension without changing the extension ID or plugin IDs.
+- Added a vertical ToolOrbit brand rail, HUXLEY-inspired industrial hero, bundled local reference artwork, HUD targeting marks and module directory metadata.
+- Applied the cool blue-black / signal-red visual system across the plugin board, manager, batch processor, visual interaction engine, browser console, workflow canvas and site-integration views.
+- Added responsive compact-side-panel rules and reduced-motion support.
+- Preserved existing plugin runtime, package validation, optional host permissions, local services, content scripts and browser API message contracts.
+- Bumped the extension version to 1.8.1.
 
 ## V1.8 — Site Integrations
 
@@ -110,7 +127,7 @@ Retained as an independent plugin: parse links, group filenames, paginate, copy 
 1. Extract the ZIP.
 2. Open `chrome://extensions`.
 3. Enable Developer mode.
-4. Click **Load unpacked** and select the extracted `LinkBatchPluginBoard` folder.
+4. Click **Load unpacked** and select the `browser-plugins/ToolOrbitBrowserExtension/extension/` folder.
 5. For an existing unpacked extension, back up the old folder, replace source files and click Reload. Keep the same extension folder/ID to preserve local storage. The package manager stores imported package manifests and version history in extension local storage.
 6. V1.8 adds one required host permission, `http://127.0.0.1/*`, for the capture and reading local services. Other website access stays optional and user-approved.
 
@@ -140,3 +157,9 @@ node --experimental-default-type=module tests/browser-api.smoke.mjs
 node --experimental-default-type=module tests/plugin-package-manager.smoke.mjs
 node --experimental-default-type=module tests/site-integrations.smoke.mjs
 ```
+
+## Automated QA and Chrome regression
+
+The repository runs a pull-request check for Manifest V3 metadata, local resource references, side-panel element bindings, bundled artwork, JavaScript syntax and the four existing smoke-test suites (Browser Automation API, Plugin Package Manager, Plugin Runtime and Site Integrations). A distributable ZIP is uploaded as a GitHub Actions artifact after successful validation.
+
+For real-browser interaction and visual checks, follow the Chrome QA checklist in `browser-plugins/ToolOrbitBrowserExtension/docs/`. Automated checks do not replace loading the unpacked extension in Chrome.

@@ -1,6 +1,6 @@
 # Hello Declarative Plugin
 
-这是 Link Batch Plugin Board V1.7 的示例插件包。
+这是 ToolOrbit 浏览器扩展 V1.7 的示例插件包。
 
 ## 导入方式
 

@@ -93,7 +93,7 @@ export default {
   id: "website-capture",
   name: "网页采集",
   version: "1.0.0",
-  description: "在原网页勾选相似链接，确认后交给本机 ToolOrbit 采集队列。",
+  description: "在原网页选择需要采集的链接，确认后发送到本机 ToolOrbit 采集队列。",
   icon: "⛏",
   category: "content",
   capabilities: ["tabs", "scripting", "active-tab", "storage", "optional-host-permissions"],

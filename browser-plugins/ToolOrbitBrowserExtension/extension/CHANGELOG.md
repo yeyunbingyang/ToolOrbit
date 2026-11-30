@@ -1,4 +1,22 @@
+## V1.8.2 — 中文界面与可读性优化
+
+- Chrome 扩展列表、插件管理器与首页主要信息统一使用中文命名，英文技术标识仅作为必要的次级信息保留。
+- 将七个内置插件的显示名称调整为中文，不修改内部插件 ID、文件名或调用接口。
+- 将插件编号、版本、分类和权限拆分为独立标签，并提供中文能力名称。
+- 提高管理器标题、插件名称、描述、状态、统计数字、按钮和插件包说明的字号与对比度。
+- 优化窄侧栏下的统计布局和插件操作按钮排列。
+- 扩展版本更新为 1.8.2，不更改 Manifest V3 权限和本地数据结构。
+
 # Changelog
+
+## V1.8.1 — HUXLEY Interface
+
+- Rebranded the Chrome side panel as ToolOrbit Browser Extension while preserving the existing extension key, ID, plugin IDs and runtime interfaces.
+- Added the vertical ToolOrbit brand rail, HUXLEY-inspired hero artwork, HUD reticle, technical labels and module directory codes.
+- Reworked shared surfaces, typography, buttons, form controls, plugin cards, package review, browser console and workflow canvas into the cool industrial HUXLEY design system.
+- Bundled the supplied visual reference as a compressed local WebP asset; no remote image request is required.
+- Added compact-width responsive styling and reduced-motion support.
+- Kept all existing V1.8 site integrations, local service routing and user-approved host permissions unchanged.
 
 ## V1.8.0 — Site Integrations
 

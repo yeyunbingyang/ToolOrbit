@@ -45,6 +45,33 @@ const pluginRuntime = new PluginRuntime({
 });
 for (const definition of builtinPlugins) pluginRuntime.register(definition);
 
+const PM_PLUGIN_DISPLAY_NAMES = Object.freeze({
+  "plugin-manager": "插件管理器", "browser-automation": "浏览器自动化控制台",
+  "workflow-builder": "可视化工作流设计器", "visual-engine": "网页元素交互引擎",
+  "ed2k-batch": "链接批量处理器", "website-capture": "网页采集",
+  "reading-connect": "论坛原帖连看", "supjav-filter": "SupJav 标签过滤"
+});
+const PM_CATEGORY_LABELS = Object.freeze({
+  browser: "浏览器工具", automation: "自动化工具", content: "内容工具",
+  tools: "通用工具", system: "系统工具"
+});
+const PM_CAPABILITY_LABELS = Object.freeze({
+  tabs: "标签页管理", scripting: "网页脚本操作",
+  "optional-host-permissions": "按需网站授权", storage: "本地数据存储",
+  "browser-automation-api": "浏览器自动化接口",
+  "workflow-runtime": "工作流运行能力", clipboard: "剪贴板操作",
+  "active-tab": "当前标签页访问"
+});
+function getPluginDisplayName(plugin) {
+  return PM_PLUGIN_DISPLAY_NAMES[plugin.id] || plugin.name || "未命名插件";
+}
+function getPluginCategoryLabel(category) {
+  return PM_CATEGORY_LABELS[category] || "其他工具";
+}
+function getPluginCapabilityLabels(capabilities) {
+  return (capabilities || []).map((capability) => PM_CAPABILITY_LABELS[capability] || capability);
+}
+
 function renderPluginBoard() {
   const host = $("pluginCards");
   if (!host) return;
@@ -55,10 +82,13 @@ function renderPluginBoard() {
     package: true,
     status: "本地插件包"
   }));
+  let moduleIndex = 0;
   for (const plugin of [...pluginRegistry, ...importedCards]) {
+    moduleIndex += 1;
     const runtimeInfo = plugin.system ? null : pluginRuntime.getPlugin(plugin.id);
     const card = document.createElement("button");
     card.className = `plugin-card${plugin.system ? " system-card" : ""}${runtimeInfo && !runtimeInfo.enabled ? " plugin-disabled" : ""}`;
+    card.dataset.module = `${plugin.system ? "系统工具" : getPluginCategoryLabel(plugin.category)} / ${String(moduleIndex).padStart(3, "0")}`;
     card.type = "button";
 
     const icon = document.createElement("span");
@@ -70,7 +100,7 @@ function renderPluginBoard() {
 
     const title = document.createElement("div");
     title.className = "plugin-card-title";
-    title.textContent = plugin.name;
+    title.textContent = getPluginDisplayName(plugin);
 
     const desc = document.createElement("div");
     desc.className = "plugin-card-desc";
@@ -83,7 +113,7 @@ function renderPluginBoard() {
     content.append(title, desc, tag);
     const arrow = document.createElement("span");
     arrow.className = "plugin-card-arrow";
-    arrow.textContent = "›";
+    arrow.textContent = "↗";
     card.append(icon, content, arrow);
     card.addEventListener("click", () => {
       if (plugin.system) openPluginManager();
@@ -412,7 +442,7 @@ function pmPackageStatus(message, isError = false) {
   const node = $("pmPackageStatus");
   if (!node) return;
   node.textContent = message;
-  node.style.color = isError ? "#b34b4b" : "#64728a";
+  node.style.color = isError ? "#ff8176" : "#c1cbd3";
 }
 
 function checkPackageDependencies(manifest) {
@@ -705,7 +735,7 @@ function setPmRuntimeStatus(message, isError = false) {
   const node = $("pmRuntimeStatus");
   if (!node) return;
   node.textContent = message;
-  node.style.color = isError ? "#b34b4b" : "#64728a";
+  node.style.color = isError ? "#ff8176" : "#c1cbd3";
 }
 
 function pmStatusLabel(status) {
@@ -742,10 +772,21 @@ function renderPluginManager() {
     copy.className = "pm-plugin-copy";
     const name = document.createElement("div");
     name.className = "pm-plugin-name";
-    name.textContent = plugin.name;
+    name.textContent = getPluginDisplayName(plugin);
     const meta = document.createElement("div");
     meta.className = "pm-plugin-meta";
-    meta.textContent = `ID: ${plugin.id} · Version: ${plugin.version} · ${plugin.category} · Capabilities: ${plugin.capabilities.join(", ") || "none"}`;
+    const metaItems = [
+      `编号：${plugin.id}`,
+      `版本：${plugin.version || "未知"}`,
+      `分类：${getPluginCategoryLabel(plugin.category)}`,
+      `权限：${getPluginCapabilityLabels(plugin.capabilities).join("、") || "无"}`
+    ];
+    for (const itemText of metaItems) {
+      const chip = document.createElement("span");
+      chip.className = "pm-meta-chip";
+      chip.textContent = itemText;
+      meta.appendChild(chip);
+    }
     const status = document.createElement("span");
     status.className = `pm-status ${plugin.status}`;
     status.textContent = pmStatusLabel(plugin.status);
@@ -778,7 +819,7 @@ function renderPluginManager() {
         if (plugin.enabled) await pluginRuntime.disable(plugin.id);
         else await pluginRuntime.enable(plugin.id);
         renderPluginManager();
-        setPmRuntimeStatus(`${plugin.name} 已${plugin.enabled ? "停用" : "启用"}。`);
+        setPmRuntimeStatus(`${getPluginDisplayName(plugin)} 已${plugin.enabled ? "停用" : "启用"}。`);
       } catch (error) {
         setPmRuntimeStatus(error.message, true);
       }
@@ -835,7 +876,7 @@ function renderPluginRuntimeLogs() {
 async function copyPluginSdkExample() {
   try {
     await navigator.clipboard.writeText(PM_SDK_EXAMPLE);
-    setPmRuntimeStatus("Plugin SDK 示例已复制。");
+    setPmRuntimeStatus("插件开发接口示例已复制。");
   } catch (error) {
     setPmRuntimeStatus(`复制失败：${error.message}`, true);
   }
@@ -1122,6 +1163,7 @@ function clearBaOutput() {
 }
 
 
+$("boardOpenManager")?.addEventListener("click", openPluginManager);
 $("pluginManagerBack").addEventListener("click", showBoard);
 $("pluginHostBack").addEventListener("click", showBoard);
 
@@ -2890,7 +2932,7 @@ for (const record of packageState.installed) {
   }
 }
 await pluginRuntime.initialize();
-setPmRuntimeStatus(`Plugin Runtime 已就绪 · ${pluginRuntime.list().length} 个插件已注册。`);
+setPmRuntimeStatus(`插件运行时已就绪 · 已注册 ${pluginRuntime.list().length} 个插件。`);
 pluginRuntime.subscribe(appendPluginRuntimeLog);
 pluginRuntime.onChange = () => {
   renderPluginBoard();

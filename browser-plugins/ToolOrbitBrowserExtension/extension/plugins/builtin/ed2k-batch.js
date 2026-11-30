@@ -1,9 +1,9 @@
 export default {
   builtin: true,
   id: "ed2k-batch",
-  name: "链接批次处理器",
+  name: "链接批量处理器",
   version: "1.0.0",
-  description: "批量解析、分类聚合、分页预览与网页输入框粘贴。",
+  description: "批量解析链接、提取文件名、分类整理、分页预览并粘贴到网页输入框。",
   icon: "↗",
   category: "content",
   viewId: "pluginView",
