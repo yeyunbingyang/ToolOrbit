@@ -110,7 +110,9 @@ check("Side-panel HTML IDs are unique", () => {
 
 check("Core ToolOrbit views and controls exist", () => {
   const requiredIds = [
-    "boardView", "boardOpenManager", "pluginCards",
+    "boardView", "boardOpenManager", "pluginCards", "pluginSearch",
+    "pluginSearchClear", "pluginCategoryFilters", "moduleCount",
+    "pluginSearchEmpty", "pluginSearchReset",
     "pluginManagerView", "pluginHostView", "browserView",
     "workflowView", "engineView"
   ];
@@ -160,6 +162,23 @@ check("Board layout adapts to the available content width", () => {
   assert.match(css, /#boardView\s+\.plugin-card\.system-card\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/s);
   assert.match(html, /一个入口。<br><span>整合全部工具能力。<\/span>/);
   assert.doesNotMatch(html, /<div class="eyebrow">TOOLORBIT \/ 浏览器扩展生态<\/div>/);
+});
+
+
+check("Plugin board quick search and category filters are available", () => {
+  assert.match(html, /id="pluginSearch"[^>]*type="search"/);
+  assert.match(html, /data-plugin-filter="__all__"/);
+  assert.match(html, /data-plugin-filter="system"/);
+  assert.match(html, /data-plugin-filter="browser"/);
+  assert.match(html, /data-plugin-filter="automation"/);
+  assert.match(html, /data-plugin-filter="content"/);
+  assert.match(html, /data-plugin-filter="tools"/);
+  assert.match(html, /id="pluginSearchEmpty"/);
+  assert.match(js, /function applyPluginBoardFilters\\(\\)/);
+  assert.match(js, /event\\.key\\.toLowerCase\\(\\) === "k"/);
+  assert.match(js, /event\\.key === "\\/"/);
+  assert.match(css, /#boardView \\.module-search:focus-within/);
+  assert.match(css, /#boardView \\.plugin-card\\[hidden\\]/);
 });
 
 console.log("\n" + checks.length + " checks passed; " + failures.length + " failed.");

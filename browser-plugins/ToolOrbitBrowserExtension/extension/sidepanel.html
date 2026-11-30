@@ -19,7 +19,7 @@
         <div class="brand-mark">TO</div>
         <div>
           <div class="brand-title">ToolOrbit</div>
-          <div class="brand-subtitle">浏览器扩展 / V1.8.3</div>
+          <div class="brand-subtitle">浏览器扩展 / V1.8.4</div>
         </div>
       </div>
       <span class="local-pill"><i></i> 本地运行</span>
@@ -39,14 +39,41 @@
           <div class="hero-reticle" aria-hidden="true"><i></i><b></b></div>
           <span class="hero-coordinate" aria-hidden="true">SYS.LINK / 27.26E</span>
         </section>
-        <div class="module-heading">
-          <div>
-            <h2>模块目录</h2>
-            <p>核心工具、站点集成与插件运行时统一管理</p>
+        <div class="module-heading module-toolbar">
+          <div class="module-heading-copy">
+            <div>
+              <h2>模块目录</h2>
+              <p>核心工具、站点集成与插件运行时统一管理</p>
+            </div>
+            <span id="moduleCount" class="module-count" aria-live="polite">08 个模块 · 本地运行</span>
           </div>
-          <span class="module-count">08 个模块 · 本地运行</span>
+          <div class="module-tools">
+            <label class="module-search" for="pluginSearch">
+              <span class="module-search-icon" aria-hidden="true"></span>
+              <input id="pluginSearch" type="search" role="searchbox" autocomplete="off" spellcheck="false"
+                placeholder="搜索模块名称、功能或关键词…" aria-label="搜索模块名称、功能或关键词"
+                aria-keyshortcuts="Control+K /">
+              <kbd>Ctrl K</kbd>
+              <kbd>/</kbd>
+              <button id="pluginSearchClear" class="module-search-clear" type="button" aria-label="清除搜索" hidden>清除</button>
+            </label>
+            <div id="pluginCategoryFilters" class="module-filters" role="group" aria-label="按模块分类筛选">
+              <button class="module-filter is-active" type="button" data-plugin-filter="__all__" aria-pressed="true">全部</button>
+              <button class="module-filter" type="button" data-plugin-filter="system" aria-pressed="false">系统工具</button>
+              <button class="module-filter" type="button" data-plugin-filter="browser" aria-pressed="false">浏览器</button>
+              <button class="module-filter" type="button" data-plugin-filter="automation" aria-pressed="false">自动化</button>
+              <button class="module-filter" type="button" data-plugin-filter="content" aria-pressed="false">内容工具</button>
+              <button class="module-filter" type="button" data-plugin-filter="tools" aria-pressed="false">通用工具</button>
+            </div>
+          </div>
         </div>
         <div id="pluginCards" class="plugin-grid"></div>
+        <div id="pluginSearchEmpty" class="plugin-search-empty" role="status" hidden>
+          <span class="plugin-search-empty-icon" aria-hidden="true"></span>
+          <strong id="pluginSearchEmptyTitle">没有找到匹配模块</strong>
+          <p id="pluginSearchEmptyDescription">尝试更短关键词，或清除分类筛选。</p>
+          <button id="pluginSearchReset" class="secondary-button" type="button">清除搜索和筛选</button>
+        </div>
         <div class="architecture-note">
           <div class="note-icon">＋</div>
           <div>
