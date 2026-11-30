@@ -1,3 +1,5 @@
+> Archived historical design: HUXLEY V1.8.x. The active design system from V1.9.0 is [UI-DESIGN-ICE-BLUE.md](./UI-DESIGN-ICE-BLUE.md).
+
 # ToolOrbit Browser Extension — HUXLEY UI
 
 ## 设计目标
