@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-inspect-start"
+description = "Enables the inspect_start command without any pre-configured scope."
+commands.allow = ["inspect_start"]
+
+[[permission]]
+identifier = "deny-inspect-start"
+description = "Denies the inspect_start command without any pre-configured scope."
+commands.deny = ["inspect_start"]

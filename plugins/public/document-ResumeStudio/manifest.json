@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "resume-studio",
+  "name": "document-ResumeStudio",
+  "version": "3.0.2",
+  "description": "编辑简历、管理投递版本与导出 PDF",
+  "icon": "app",
+  "actions": {
+    "start": {
+      "kind": "batch",
+      "path": "script/start-webui.bat",
+      "args": [
+        "-HostAddress",
+        "{host}",
+        "-Port",
+        "{port}"
+      ],
+      "execution": "managed"
+    },
+    "check": {
+      "kind": "batch",
+      "path": "script/check-env.bat",
+      "execution": "managed"
+    },
+    "prepare": {
+      "kind": "batch",
+      "path": "script/install-env.bat",
+      "execution": "managed"
+    },
+    "menu": {
+      "kind": "batch",
+      "path": "document-ResumeStudio.bat",
+      "execution": "terminal"
+    }
+  },
+  "web": {
+    "port": 28700,
+    "openPath": "/",
+    "healthPath": "/"
+  }
+}

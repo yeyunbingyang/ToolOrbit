@@ -1,0 +1,27 @@
+千问 Qwen-Image 提示词 Skill · 文件清单
+B站「小黑」频道 ｜ 整理日期 2026-11-09 ｜ 标准 Agent Skill 包（SKILL.md + YAML frontmatter + references/）
+解压后目录名 qwen-image-prompt，与 SKILL.md 的 name 一致，兼容 WorkBuddy / Claude Code 等客户端。
+本包自包含：不需要 Python / 脚本 / ComfyUI 工作流 / 模型权重 / 联网。
+核对方法：任意 SHA-256 工具算一下文件哈希，与下表一致即完整（本清单文件自身不计入）。
+
+SKILL.md
+  大小    : 14246 bytes
+  SHA-256 : a0d1f3c39829ebf7d38d6bc1aace9952a65becbe8f0f9a759a9bdec36548353c
+  用途    : 主规范 · 技能入口（必读）
+
+references/官方范例与参数详解.md
+  大小    : 19015 bytes
+  SHA-256 : 1ede01199458ee3424bc8bf65eb0b566575ad81f0fe7da1d27467fdd1a204653
+  用途    : 资料库 · 官方范例原文与参数详解
+
+安装说明-先读我.md
+  大小    : 4446 bytes
+  SHA-256 : d30eedb14b37ab6dd4d7b3527553f42b812a96b40db56922f0348e96e91a1b87
+  用途    : 安装 / 兼容 / 常见问题 / 更多
+
+快速上手-3个可复制示例.md
+  大小    : 3728 bytes
+  SHA-256 : 8cfa928ecb4aceb7e70ef548cb726a5a28f122c86cb21fd6745ee39f4d5decb0
+  用途    : 3 个可直接复制的示例 + 避坑清单
+
+共 4 个内容文件 + 本清单，共 5 个文件。

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 2,
+  "id": "dev-environment-restore",
+  "name": "system-DevEnvironmentRestore",
+  "version": "1.0.0",
+  "icon": "app",
+  "actions": {
+    "check": {
+      "kind": "batch",
+      "path": "script/check-env.bat",
+      "execution": "managed"
+    },
+    "menu": {
+      "kind": "batch",
+      "path": "system-DevEnvironmentRestore.bat",
+      "execution": "terminal"
+    },
+    "start": {
+      "kind": "batch",
+      "path": "script/start-webui.bat",
+      "execution": "managed",
+      "args": [
+        "-HostAddress",
+        "{host}",
+        "-Port",
+        "{port}"
+      ]
+    },
+    "prepare": {
+      "kind": "batch",
+      "path": "script/install-env.bat",
+      "execution": "managed"
+    }
+  },
+  "web": {
+    "port": 28715,
+    "openPath": "/",
+    "healthPath": "/health"
+  }
+}

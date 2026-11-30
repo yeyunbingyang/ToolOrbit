@@ -1,0 +1,28 @@
+{
+  "basics": {
+    "name": "示例姓名",
+    "label": "前端工程师",
+    "email": "example@example.com",
+    "phone": "",
+    "url": "https://example.com",
+    "location": { "city": "上海" },
+    "summary": "用于演示的虚构简历，请替换为真实经历。"
+  },
+  "work": [],
+  "projects": [],
+  "education": [],
+  "skills": [],
+  "certificates": [],
+  "languages": [],
+  "awards": [],
+  "publications": [],
+  "links": [],
+  "volunteer": [],
+  "customSections": [],
+  "meta": {
+    "version": "3.0",
+    "enabledSections": ["work", "projects", "education", "skills"],
+    "sectionOrder": ["work", "projects", "education", "skills"],
+    "design": { "template": "modern", "accent": "#237b72" }
+  }
+}

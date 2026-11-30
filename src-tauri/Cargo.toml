@@ -1,0 +1,21 @@
+[workspace]
+members = ["core"]
+resolver = "2"
+
+[package]
+name = "toolorbit"
+version = "0.1.0"
+edition = "2021"
+default-run = "toolorbit"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+toolorbit-core = { path = "core" }
+tauri = { version = "2", features = ["unstable"] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "net", "time"] }
+clap = { version = "4.6.7", features = ["derive"] }

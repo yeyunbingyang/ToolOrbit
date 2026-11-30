@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 2,
+  "id": "software-manager",
+  "name": "system-SoftwareManager",
+  "version": "1.0.0",
+  "icon": "web",
+  "actions": {
+    "start": {
+      "kind": "batch",
+      "path": "script/start-webui.bat",
+      "args": [
+        "-HostAddress",
+        "{host}",
+        "-Port",
+        "{port}"
+      ],
+      "execution": "managed"
+    },
+    "check": {
+      "kind": "batch",
+      "path": "script/check-env.bat",
+      "execution": "managed"
+    },
+    "prepare": {
+      "kind": "batch",
+      "path": "script/install-env.bat",
+      "execution": "managed"
+    },
+    "menu": {
+      "kind": "batch",
+      "path": "system-SoftwareManager.bat",
+      "execution": "terminal"
+    }
+  },
+  "web": {
+    "port": 28703,
+    "openPath": "/",
+    "healthPath": "/api/health"
+  }
+}

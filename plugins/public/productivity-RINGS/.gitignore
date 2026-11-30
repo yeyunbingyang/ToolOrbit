@@ -1,0 +1,40 @@
+# Node / pnpm
+node_modules/
+**/node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+**/dist/
+target/
+**/target/
+.vite/
+**/.vite/
+.vitest/
+**/.vitest/
+
+# 本机运行时数据与缓存（不纳入版本库）
+data/
+.runtime/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Runtime and temporary files
+*.log
+*.tmp
+*.bak
+
+# Local environment and OS files
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+
+# Tauri generated files
+apps/desktop/src-tauri/gen/
+
+# 本机备份与工作记录
+/data-backup-*/
+/.workbuddy/

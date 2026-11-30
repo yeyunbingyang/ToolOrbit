@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浏览器书签 · ToolOrbit</title>
+<style>
+:root{color-scheme:dark;--panel:rgba(8,18,23,.78);--line:rgba(180,220,225,.12);--text:#edf5f5;--muted:#91a6aa;--accent:#46d6ad}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;padding:2px 2px 18px;color:var(--text);font:14px/1.45 Inter,"Segoe UI","Microsoft YaHei",sans-serif}
+body.standalone{background:#071116;padding:20px}
+h1{font-size:25px;margin:5px 0 4px}h2{font-size:16px;margin:0}
+button,input,select{font:inherit}
+button{cursor:pointer}button:disabled{cursor:default;opacity:.45}
+button,input,select{color:var(--text);border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:#ffffff0b}
+input,select{background:#0b1b20;min-width:0}input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:hover:enabled{background:#ffffff16}
+button.primary{background:linear-gradient(135deg,#48d6ad,#3dbb9f);color:#052019;font-weight:800;border:0}
+.panel,dialog{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;min-width:0}
+.layout{display:grid;grid-template-columns:minmax(175px,240px) minmax(0,1fr);gap:12px;align-items:start}
+.toolbar,.actions,.folder-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toolbar{margin:14px 0}.toolbar input{flex:1 1 180px}
+.heading,.row{display:flex;gap:12px;justify-content:space-between;align-items:center}
+.row{padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row div:first-child{min-width:0;flex:1 1 180px}
+a{color:var(--text);font-weight:700;text-decoration:none}a:hover{color:var(--accent)}
+.muted,small{color:var(--muted)}small{display:block;overflow-wrap:anywhere}
+#notice{min-height:22px;margin:0 0 10px}.folder-row{flex-wrap:nowrap;gap:4px}
+.folder-row button{padding:6px;border-color:transparent;background:transparent}
+.folder-name{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}
+.folder-name[aria-current="true"]{background:#46d6ad19;color:var(--accent);border-color:#46d6ad50}
+.toggle{width:28px;flex:none}.tree,.tree ul{list-style:none;padding:0;margin:4px 0}
+.tree ul{margin-left:10px;padding-left:5px;border-left:1px solid var(--line)}
+.drag-handle{cursor:grab;color:var(--muted);padding:4px;touch-action:none}.drop-target{outline:2px solid var(--accent);outline-offset:-2px}.folder-actions{margin-top:12px}.folder-actions button,.row button{font-size:12px;padding:5px 8px}
+dialog{width:min(620px,calc(100% - 24px));background:#0d1d23;color:var(--text)}
+dialog::backdrop{background:#0009}dialog form{display:grid;gap:12px}
+.field{display:grid;gap:5px}.foot{display:flex;justify-content:flex-end;gap:8px}
+#preview{max-height:230px;overflow:auto}#preview label{display:block;padding:7px;border-top:1px solid var(--line)}
+#error,#importStatus{margin:0;color:#f5bd57}
+@media(max-width:600px){.layout{grid-template-columns:1fr}.tree{max-height:220px;overflow:auto}}
+</style>
+</head>
+<body>
+<h1>浏览器书签</h1>
+<div class="toolbar">
+  <input id="search" type="search" aria-label="搜索书签" placeholder="搜索标题或网址">
+  <button id="importOpen">导入书签</button>
+  <button id="export">导出 HTML</button>
+  <button id="bookmarkAdd" class="primary">添加书签</button>
+</div>
+<p id="notice" class="muted" role="status">当前展示示例书签，刷新后恢复示例数据。可导出 HTML 保存整理结果。</p>
+<main class="layout">
+  <aside class="panel" aria-label="书签文件夹">
+    <h2>文件夹</h2>
+    <ul id="folders" class="tree"></ul>
+    <div class="actions folder-actions">
+      <button id="folderAdd">新建文件夹</button>
+      <button id="folderEdit" disabled>整理文件夹</button>
+    </div>
+  </aside>
+  <section class="panel" aria-label="书签列表">
+    <div class="heading"><h2 id="heading">全部书签</h2><span id="count" class="muted"></span></div>
+    <div id="list"></div>
+  </section>
+</main>
+<dialog id="editor" aria-labelledby="editorTitle">
+  <form id="editorForm">
+    <h2 id="editorTitle"></h2>
+    <label class="field">名称<input id="name" required></label>
+    <label class="field" id="urlField">网址<input id="url" type="url"></label>
+    <label class="field">所在文件夹<select id="parent"></select></label>
+    <p id="error" role="alert" hidden></p>
+    <div class="foot">
+      <button id="remove" type="button" hidden>删除</button>
+      <button id="cancelEdit" type="button">取消</button>
+      <button class="primary">保存</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="importDialog" aria-labelledby="importTitle">
+  <form id="importForm">
+    <h2 id="importTitle">导入浏览器书签</h2>
+    <label class="field">Chrome 导出的书签 HTML<input id="file" type="file" accept=".html,.htm,text/html"></label>
+    <label class="field">导入到<select id="target"></select></label>
+    <label class="field">重复网址<select id="strategy"><option value="skip">跳过</option><option value="keep">全部保留</option><option value="update">更新已有</option></select></label>
+    <label><input id="preserve" type="checkbox" checked> 保留文件夹层级</label>
+    <p id="importStatus" role="status"></p>
+    <div id="preview"></div>
+    <div class="foot"><button id="cancelImport" type="button">取消</button><button id="confirmImport" class="primary" disabled>导入所选</button></div>
+  </form>
+</dialog>
+<script>
+if (!new URLSearchParams(location.search).has("embedded")) document.body.classList.add("standalone");
+const byId = id => document.getElementById(id);
+const escapeHtml = value => String(value).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const folders = [
+  {id:1, name:"工作", parent:0},
+  {id:2, name:"设计资源", parent:1},
+  {id:3, name:"开发文档", parent:1},
+  {id:4, name:"前端", parent:3},
+  {id:5, name:"学习", parent:0},
+  {id:6, name:"效率工具", parent:0}
+];
+const bookmarks = [
+  {id:7, name:"示例工作台", url:"https://example.com/work", parent:1},
+  {id:8, name:"界面灵感", url:"https://example.com/design", parent:2},
+  {id:9, name:"图标素材", url:"https://example.com/icons", parent:2},
+  {id:10, name:"开发手册", url:"https://example.com/docs", parent:3},
+  {id:11, name:"前端参考", url:"https://example.com/frontend", parent:4},
+  {id:12, name:"学习笔记", url:"https://example.com/learn", parent:5},
+  {id:13, name:"在线工具", url:"https://example.com/tools", parent:6},
+  {id:14, name:"常用入口", url:"https://example.com/", parent:0}
+];
+const expanded = new Set([1,3]);
+let nextId = 15;
+let selected = -1;
+let editing = null;
+let editorKind = "";
+let pending = [];
+let dragged = null;
+let readVersion = 0;
+
+function folderPath(id) {
+  const names = [];
+  while (id) {
+    const folder = folders.find(entry => entry.id === id);
+    names.unshift(folder.name);
+    id = folder.parent;
+  }
+  return names.join(" / ");
+}
+
+function branchContains(root, id) {
+  while (id) {
+    if (id === root) return true;
+    id = folders.find(folder => folder.id === id).parent;
+  }
+  return false;
+}
+
+function reveal(id) {
+  while (id) {
+    expanded.add(id);
+    id = folders.find(folder => folder.id === id).parent;
+  }
+}
+
+function folderOptions(value, excluded = 0) {
+  function options(parent, depth) {
+    return folders.filter(folder => folder.parent === parent && folder.id !== excluded)
+      .map(folder => '<option value="'+folder.id+'"' +(value === folder.id ? " selected" : "")+'>'
+        +"　".repeat(depth)+escapeHtml(folder.name)+'</option>'+options(folder.id, depth+1)).join("");
+  }
+  return '<option value="0">根目录</option>'+options(0,0);
+}
+
+function treeHtml(parent) {
+  return folders.filter(folder => folder.parent === parent).map(folder => {
+    const hasChildren = folders.some(child => child.parent === folder.id);
+    const open = expanded.has(folder.id);
+    return '<li><div class="folder-row" draggable="true" data-drag-folder="'+folder.id+'"><span class="drag-handle" aria-hidden="true" title="拖动文件夹">⠿</span>'
+      +(hasChildren ? '<button class="toggle" data-toggle="'+folder.id+'" aria-label="'+(open?"折叠 ":"展开 ")+escapeHtml(folder.name)+'" aria-expanded="'+open+'">'+(open?"▾":"▸")+'</button>' : '<span class="toggle"></span>')
+      +folderButton(folder.id, folder.name)+'</div>'
+      +(hasChildren && open ? '<ul>'+treeHtml(folder.id)+'</ul>' : '')+'</li>';
+  }).join("");
+}
+
+function folderButton(id, name) {
+  return '<button class="folder-name" data-folder="'+id+'" aria-current="'+(selected === id)+'">'+escapeHtml(name)+'</button>';
+}
+
+function renderTree(focusSelector) {
+  byId("folders").innerHTML = '<li>'+folderButton(-1,"全部书签")+'</li><li>'+folderButton(0,"根目录")+'</li>'+treeHtml(0);
+  byId("folderEdit").disabled = selected <= 0;
+  if (focusSelector) byId("folders").querySelector(focusSelector)?.focus();
+}
+
+function renderList() {
+  const query = byId("search").value.trim().toLowerCase();
+  const siblingsByFolder = Map.groupBy(bookmarks, item => item.parent);
+  const visible = bookmarks.filter(item => (selected === -1 || item.parent === selected)
+    && (item.name+" "+item.url).toLowerCase().includes(query));
+  byId("heading").textContent = selected === -1 ? "全部书签" : folderPath(selected) || "根目录";
+  byId("count").textContent = visible.length+" 条";
+  byId("list").innerHTML = visible.map(item => {
+    const siblings = siblingsByFolder.get(item.parent);
+    const position = siblings.indexOf(item);
+    return '<div class="row" draggable="true" data-drag-bookmark="'+item.id+'"><span class="drag-handle" aria-hidden="true" title="拖动书签">⠿</span><div><a target="_blank" rel="noopener noreferrer" href="'+escapeHtml(item.url)+'">'+escapeHtml(item.name)+'</a><small>'+escapeHtml(item.url)+'</small>'
+      +(selected === -1 ? '<small>'+escapeHtml(folderPath(item.parent) || "根目录")+'</small>' : '')
+      +'</div><div class="actions"><button data-edit="'+item.id+'">编辑</button>'
+      +'<button data-move="'+item.id+'" data-direction="-1" '+(position===0?"disabled":"")+'>上移</button>'
+      +'<button data-move="'+item.id+'" data-direction="1" '+(position===siblings.length-1?"disabled":"")+'>下移</button></div></div>';
+  }).join("") || '<p class="muted">'+(query ? "没有匹配书签。" : "此处暂无书签，可添加或导入。")+'</p>';
+}
+
+function render() { renderTree(); renderList(); }
+
+byId("folders").onclick = event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (button.dataset.toggle) {
+    const id = Number(button.dataset.toggle);
+    if (expanded.has(id)) {
+      expanded.delete(id);
+      if (selected !== id && branchContains(id, selected > 0 ? selected : 0)) selected = id;
+    } else expanded.add(id);
+    renderTree('[data-toggle="'+id+'"]');
+  } else {
+    selected = Number(button.dataset.folder);
+    renderTree('[data-folder="'+selected+'"]');
+  }
+  renderList();
+};
+
+byId("list").onclick = event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (button.dataset.edit) {
+    openEditor("bookmark", bookmarks.find(item => item.id === Number(button.dataset.edit)));
+    return;
+  }
+  const index = bookmarks.findIndex(item => item.id === Number(button.dataset.move));
+  if (index < 0) return;
+  const step = Number(button.dataset.direction);
+  let other = index + step;
+  while (bookmarks[other] && bookmarks[other].parent !== bookmarks[index].parent) other += step;
+  if (bookmarks[other]) [bookmarks[index],bookmarks[other]] = [bookmarks[other],bookmarks[index]];
+  renderList();
+};
+
+document.addEventListener("dragstart", event => {
+  const row = event.target.closest("[data-drag-bookmark], [data-drag-folder]");
+  if (!row) return;
+  dragged = row.dataset.dragBookmark
+    ? {kind:"bookmark", id:Number(row.dataset.dragBookmark)}
+    : {kind:"folder", id:Number(row.dataset.dragFolder)};
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", String(dragged.id));
+});
+
+function dropTarget(event) {
+  if (!dragged) return null;
+  const folder = event.target.closest("[data-folder]");
+  if (folder && Number(folder.dataset.folder) >= 0) return folder;
+  const row = event.target.closest("[data-drag-bookmark]");
+  if (row && dragged.kind === "bookmark") return row;
+  return null;
+}
+
+document.addEventListener("dragover", event => {
+  const target = dropTarget(event);
+  document.querySelectorAll(".drop-target").forEach(element => {
+    if (element !== target) element.classList.remove("drop-target");
+  });
+  if (!target) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+  target.classList.add("drop-target");
+});
+
+document.addEventListener("drop", event => {
+  const target = dropTarget(event);
+  if (!target) return;
+  event.preventDefault();
+  if (target.dataset.folder !== undefined) {
+    const parent = Number(target.dataset.folder);
+    const item = (dragged.kind === "folder" ? folders : bookmarks).find(entry => entry.id === dragged.id);
+    if (!item) return;
+    if (dragged.kind === "folder" && branchContains(item.id, parent)) {
+      byId("notice").textContent = "不能将文件夹移动到自身或其子文件夹。";
+    } else if (dragged.kind === "folder" && folders.some(folder => folder !== item && folder.parent === parent && folder.name === item.name)) {
+      byId("notice").textContent = "目标目录已有同名文件夹。";
+    } else {
+      item.parent = parent;
+      reveal(parent);
+      byId("notice").textContent = "已移动到" + (folderPath(parent) || "根目录") + "。";
+    }
+  } else {
+    const item = bookmarks.find(entry => entry.id === dragged.id);
+    const other = bookmarks.find(entry => entry.id === Number(target.dataset.dragBookmark));
+    if (item && other && item !== other) {
+      bookmarks.splice(bookmarks.indexOf(item),1);
+      item.parent = other.parent;
+      const rect = target.getBoundingClientRect();
+      const offset = event.clientY > rect.top + rect.height / 2 ? 1 : 0;
+      bookmarks.splice(bookmarks.indexOf(other) + offset,0,item);
+      byId("notice").textContent = "已调整书签位置。";
+    }
+  }
+  dragged = null;
+  render();
+});
+
+document.addEventListener("dragend", () => {
+  dragged = null;
+  document.querySelectorAll(".drop-target").forEach(element => element.classList.remove("drop-target"));
+});
+
+function validUrl(value) {
+  try { return ["http:","https:"].includes(new URL(value).protocol); }
+  catch { return false; }
+}
+
+function openEditor(kind, item = null) {
+  editing = item;
+  editorKind = kind;
+  const isFolder = kind === "folder";
+  byId("editorTitle").textContent = isFolder ? (item ? "整理文件夹" : "新建文件夹") : (item ? "编辑书签" : "添加书签");
+  byId("name").value = item?.name ?? "";
+  byId("urlField").hidden = isFolder;
+  byId("url").disabled = isFolder;
+  byId("url").required = !isFolder;
+  byId("url").value = item?.url ?? "";
+  byId("parent").innerHTML = folderOptions(item?.parent ?? Math.max(0,selected), isFolder ? item?.id : 0);
+  byId("remove").hidden = !item;
+  byId("error").hidden = true;
+  byId("editor").showModal();
+  byId("name").focus();
+}
+
+function showError(message) {
+  byId("error").textContent = message;
+  byId("error").hidden = false;
+}
+
+byId("editorForm").onsubmit = event => {
+  event.preventDefault();
+  const name = byId("name").value.trim();
+  const parent = Number(byId("parent").value);
+  if (!name) return showError("请输入名称。");
+  if (editorKind === "folder") {
+    if (folders.some(folder => folder !== editing && folder.parent === parent && folder.name === name)) {
+      return showError("该目录已存在同名文件夹。");
+    }
+    const folder = editing ?? {id:nextId++};
+    Object.assign(folder,{name,parent});
+    if (!editing) folders.push(folder);
+    selected = folder.id;
+    reveal(selected);
+  } else {
+    const url = byId("url").value.trim();
+    if (!validUrl(url)) return showError("请输入有效的 HTTP 或 HTTPS 网址。");
+    if (editing) Object.assign(editing,{name,parent,url});
+    else bookmarks.push({id:nextId++, name,parent,url});
+    if (selected !== -1) selected = parent;
+    reveal(parent);
+  }
+  byId("editor").close();
+  render();
+};
+
+byId("remove").onclick = () => {
+  if (editorKind === "folder") {
+    if (folders.some(folder => folder.parent === editing.id) || bookmarks.some(item => item.parent === editing.id)) {
+      return showError("请先移动或清空文件夹中的内容。");
+    }
+    if (!confirm("删除空文件夹？")) return;
+    folders.splice(folders.indexOf(editing),1);
+    expanded.delete(editing.id);
+    selected = editing.parent;
+  } else {
+    if (!confirm("删除这条书签？")) return;
+    bookmarks.splice(bookmarks.indexOf(editing),1);
+  }
+  byId("editor").close();
+  render();
+};
+
+byId("folderAdd").onclick = () => openEditor("folder");
+byId("folderEdit").onclick = () => openEditor("folder",folders.find(folder => folder.id === selected));
+byId("bookmarkAdd").onclick = () => openEditor("bookmark");
+byId("search").oninput = renderList;
+byId("cancelEdit").onclick = () => byId("editor").close();
+
+function parseBookmarks(text) {
+  if (!/^\s*<!DOCTYPE NETSCAPE-Bookmark-file-1>/i.test(text)) throw Error("请选择浏览器导出的书签 HTML。");
+  const template = document.createElement("template");
+  template.innerHTML = text;
+  return [...template.content.querySelectorAll("dl a[href]")].flatMap(anchor => {
+    const url = anchor.getAttribute("href").trim();
+    if (!validUrl(url)) return [];
+    const path = [];
+    for (let element = anchor.parentElement; element; element = element.parentElement) {
+      if (element.tagName !== "DL") continue;
+      let heading = element.previousElementSibling;
+      while (heading?.tagName === "P") heading = heading.previousElementSibling;
+      if (heading?.tagName !== "H3" && element.parentElement?.tagName === "DT") {
+        heading = [...element.parentElement.children].find(child => child.tagName === "H3");
+      }
+      const name = heading?.tagName === "H3" ? heading.textContent.trim() : "";
+      if (name) path.unshift(name);
+    }
+    return [{name:anchor.textContent.trim() || url,url,path}];
+  });
+}
+
+byId("importOpen").onclick = () => {
+  byId("importForm").reset();
+  byId("target").innerHTML = folderOptions(Math.max(0,selected));
+  byId("preview").replaceChildren();
+  byId("importStatus").textContent = "";
+  byId("confirmImport").disabled = true;
+  pending = [];
+  byId("importDialog").showModal();
+};
+byId("cancelImport").onclick = () => byId("importDialog").close();
+byId("importDialog").onclose = () => { readVersion++; };
+byId("file").onchange = async event => {
+  const version = ++readVersion;
+  byId("preview").replaceChildren();
+  byId("confirmImport").disabled = true;
+  const file = event.target.files[0];
+  if (!file) return;
+  byId("importStatus").textContent = "正在读取…";
+  try {
+    const text = await file.text();
+    if (version !== readVersion) return;
+    pending = parseBookmarks(text);
+    byId("importStatus").textContent = pending.length ? "找到 "+pending.length+" 条书签" : "文件中没有可导入的 HTTP 或 HTTPS 书签。";
+    byId("preview").innerHTML = pending.map((entry,index) => '<label><input type="checkbox" data-item="'+index+'" checked> '+escapeHtml(entry.name)+'<small>'+escapeHtml([...entry.path,entry.url].join(" · "))+'</small></label>').join("");
+    byId("confirmImport").disabled = !pending.length;
+  } catch (error) {
+    if (version === readVersion) byId("importStatus").textContent = error.message || "文件读取失败。";
+  }
+};
+byId("preview").onchange = () => {
+  byId("confirmImport").disabled = !byId("preview").querySelector(":checked");
+};
+
+byId("importForm").onsubmit = event => {
+  event.preventDefault();
+  const target = Number(byId("target").value);
+  const strategy = byId("strategy").value;
+  let added = 0, updated = 0, skipped = 0;
+  const byUrl = new Map();
+  for (const item of bookmarks) if (!byUrl.has(item.url)) byUrl.set(item.url,item);
+  for (const choice of byId("preview").querySelectorAll(":checked")) {
+    const {name,url,path} = pending[Number(choice.dataset.item)];
+    const existing = byUrl.get(url);
+    if (existing && strategy === "skip") { skipped++; continue; }
+    let parent = target;
+    if (byId("preserve").checked) for (const part of path) {
+      let folder = folders.find(entry => entry.name === part && entry.parent === parent);
+      if (!folder) {
+        folder = {id:nextId++,name:part,parent};
+        folders.push(folder);
+      }
+      parent = folder.id;
+    }
+    if (existing && strategy === "update") {
+      Object.assign(existing,{name,parent});
+      updated++;
+    } else {
+      const bookmark = {id:nextId++,name,url,parent};
+      bookmarks.push(bookmark);
+      if (!existing) byUrl.set(url,bookmark);
+      added++;
+    }
+  }
+  byId("importDialog").close();
+  reveal(target);
+  expanded.add(target);
+  selected = target || -1;
+  byId("search").value = "";
+  byId("notice").textContent = "导入完成，新增 "+added+" 条，更新 "+updated+" 条，跳过 "+skipped+" 条。";
+  render();
+};
+
+function exportBranch(parent) {
+  const children = folders.filter(folder => folder.parent === parent).map(folder =>
+    '<DT><H3>'+escapeHtml(folder.name)+'</H3>\n<DL><p>\n'+exportBranch(folder.id)+'</DL><p>\n');
+  const links = bookmarks.filter(item => item.parent === parent).map(item =>
+    '<DT><A HREF="'+escapeHtml(item.url)+'">'+escapeHtml(item.name)+'</A>\n');
+  return children.concat(links).join("");
+}
+
+byId("export").onclick = () => {
+  const html = '<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n'+exportBranch(0)+'</DL><p>\n';
+  const url = URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "bookmarks.html";
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+  byId("notice").textContent = "已生成 HTML，共 "+bookmarks.length+" 条书签。";
+};
+render();
+</script>
+</body>
+</html>
