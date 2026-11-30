@@ -32,3 +32,4 @@ src-tauri/gen/
 !/plugins/public/**/.env.example
 /plugins/public/**/config.ini
 /plugins/public/**/manifest.json.bak
+

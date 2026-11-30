@@ -63,3 +63,8 @@ toolorbit-cli --json status
 
 背景和反光卡片来自 React Bits。许可与版权声明见 [React Bits 许可](public/React-Bits-LICENSE.txt)。
 WebUI 开发时选择综合菜单 [6]，待终端显示网页服务就绪后打开 Vite 输出的 Local 地址，默认端口为 1422，占用时自动顺延。前端修改会热更新，修改 Rust 后退出并重选 [6]。首次编译独立 Rust 后端，后续复用 `.runtime/build/webui-dev`。开发模式使用真实数据，启动前请关闭正式版；首次交付请重打包正式版以启用共享数据锁。
+
+
+## 浏览器插件
+
+`browser-PluginBoard` 是独立的 Chrome 主扩展，可在 Chrome 扩展管理页直接加载。扩展目录和手册见[浏览器插件专区](browser-plugins/README.md)。

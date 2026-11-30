@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Link Batch 插件板</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">LB</div>
+        <div>
+          <div class="brand-title">Link Batch</div>
+          <div class="brand-subtitle">PLUGIN BOARD · V1.8</div>
+        </div>
+      </div>
+      <span class="local-pill"><i></i> 本地处理</span>
+    </header>
+
+    <main>
+      <section id="boardView" class="view">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">WORKSPACE</div>
+            <h1>插件板</h1>
+            <p>把常用的文本处理与网页输入操作集中在一个侧边栏。</p>
+          </div>
+        </div>
+
+        <div id="pluginCards" class="plugin-grid"></div>
+
+        <div class="architecture-note">
+          <div class="note-icon">＋</div>
+          <div>
+            <strong>可扩展插件架构</strong>
+            <p>每个功能作为独立插件模块注册。后续可以继续加入批量文本处理、格式转换、网页表单助手等插件。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="pluginManagerView" class="view hidden">
+        <div class="plugin-header">
+          <button id="pluginManagerBack" class="icon-button" type="button" aria-label="返回插件板">←</button>
+          <div>
+            <div class="eyebrow">SYSTEM / PLUGIN ECOSYSTEM</div>
+            <h1>插件管理器</h1>
+            <p>管理插件启停、运行状态、生命周期和独立数据空间。</p>
+          </div>
+        </div>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>01 / 运行概览</h2><p>当前版本的插件均为本地打包模块，不执行远程代码。</p></div>
+            <button id="pmRefresh" class="secondary-button" type="button">刷新状态</button>
+          </div>
+          <div class="pm-stats">
+            <div class="pm-stat"><strong id="pmTotal">0</strong><span>已注册</span></div>
+            <div class="pm-stat"><strong id="pmEnabled">0</strong><span>已启用</span></div>
+            <div class="pm-stat"><strong id="pmActive">0</strong><span>运行中</span></div>
+            <div class="pm-stat"><strong id="pmErrors">0</strong><span>异常</span></div>
+          </div>
+          <div id="pmRuntimeStatus" class="pm-runtime-status">Plugin Runtime 正在初始化……</div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>02 / 已注册插件</h2><p>可启用、停用或打开插件。停用状态会在下次启动后保留。</p></div>
+            <span id="pmPluginCount" class="count-pill">0 个插件</span>
+          </div>
+          <div id="pmPluginList" class="pm-plugin-list"><div class="ve-empty">正在读取插件……</div></div>
+        </section>
+
+        <section class="section-card" id="pmPackageManagerSection">
+          <div class="section-title-row">
+            <div><h2>03 / 插件包管理</h2><p>导入本地 ZIP、检查插件清单与依赖、安装、升级和回滚。</p></div>
+            <span class="count-pill">Package Manager V1.7</span>
+          </div>
+          <div class="pm-package-import">
+            <div class="pm-package-import-copy">
+              <strong>导入本地插件包</strong>
+              <span>仅支持声明式数据包，不执行 ZIP 内的 JavaScript、HTML 或远程代码。</span>
+            </div>
+            <input id="pmPackageFile" type="file" accept=".zip,application/zip" hidden>
+            <button id="pmImportPackage" class="primary-button" type="button">选择 ZIP 插件包</button>
+          </div>
+          <div id="pmPackagePreview" class="pm-package-preview hidden">
+            <div id="pmPackagePreviewContent"></div>
+            <div class="pm-package-preview-actions">
+              <button id="pmCancelPackage" class="secondary-button" type="button">取消</button>
+              <button id="pmInstallPackage" class="primary-button" type="button" disabled>安装插件包</button>
+            </div>
+          </div>
+          <div class="pm-package-list-heading">
+            <strong>已安装的本地插件包</strong>
+            <span id="pmPackageCount" class="count-pill">0 个</span>
+          </div>
+          <div id="pmPackageList" class="pm-package-list"><div class="ve-empty">尚未导入第三方插件包。</div></div>
+          <div class="pm-note">示例插件包：examples/hello-declarative-plugin.zip。安装后可在插件板打开；升级需导入更高版本，回滚使用已保存的历史版本。卸载插件不会删除其独立设置数据。</div>
+          <div id="pmPackageStatus" class="pm-package-status" role="status">等待导入插件包。</div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>04 / Plugin SDK</h2><p>插件通过统一 SDK 获取浏览器 API、独立存储、事件和插件间消息。</p></div>
+            <span class="count-pill">SDK V1.6</span>
+          </div>
+          <div class="pm-api-grid">
+            <div><strong>Browser API</strong><span>共享标签页、导航、元素操作能力</span></div>
+            <div><strong>Scoped Storage</strong><span>每个插件独立的本地数据命名空间</span></div>
+            <div><strong>Event Bus</strong><span>跨插件事件订阅与发布</span></div>
+            <div><strong>Plugin Messaging</strong><span>按插件 ID 发送请求并接收结果</span></div>
+            <div><strong>Lifecycle</strong><span>启动、停用与资源清理回调</span></div>
+            <div><strong>Permissions</strong><span>统一申请和检查网站访问权限</span></div>
+          </div>
+          <pre class="pm-code">// 在插件 onActivate(context) 中使用 SDK
+const { api, storage, events, messaging, permissions, lifecycle } = context;
+
+// 插件独立存储
+await storage.set("lastTarget", "https://example.com");
+const target = await storage.get("lastTarget", "");
+
+// 发布事件 / 订阅其他插件事件
+events.emit("task-finished", { count: 12 });
+const unsubscribe = events.on("task-finished", (payload) => {
+  console.log(payload);
+});
+lifecycle.onDispose(unsubscribe);
+
+// 调用其他已启用插件
+const pong = await messaging.send("browser-automation", "ping");</pre>
+          <div class="pm-note">本地源码插件仍需打包进扩展并重新加载；第三方 ZIP 可使用 V1.7 声明式插件格式导入，动作仅调用宿主白名单 API。</div>
+          <div class="pm-doc-actions">
+            <button id="pmCopyExample" class="secondary-button" type="button">复制 SDK 示例</button>
+            <button id="pmShowLogs" class="secondary-button" type="button">查看运行事件</button>
+          </div>
+        </section>
+
+        <section id="pmLogsSection" class="section-card hidden">
+          <div class="section-title-row">
+            <div><h2>05 / 生命周期与调试日志</h2><p>记录插件启动、停用、消息调用和运行错误。</p></div>
+            <button id="pmClearLogs" class="text-button" type="button">清空日志</button>
+          </div>
+          <div id="pmLogs" class="pm-logs"><div class="ve-empty">尚无运行事件。</div></div>
+        </section>
+      </section>
+
+      <section id="pluginHostView" class="view hidden">
+        <div class="plugin-header">
+          <button id="pluginHostBack" class="icon-button" type="button" aria-label="返回插件板">←</button>
+          <div>
+            <div class="eyebrow">PLUGIN / RUNTIME HOST</div>
+            <h1 id="pluginHostTitle">插件视图</h1>
+            <p id="pluginHostDescription">由 Plugin SDK 动态挂载的本地插件界面。</p>
+          </div>
+        </div>
+        <div id="pluginHostContent" class="plugin-host-content"></div>
+      </section>
+
+      <section id="pluginView" class="view hidden">
+        <div class="plugin-header">
+          <button id="backToBoard" class="icon-button" type="button" aria-label="返回插件板">←</button>
+          <div>
+            <div class="eyebrow">PLUGIN / 001</div>
+            <h1>链接批次处理器</h1>
+            <p>粘贴链接 → 提取文件名 → 分类聚合 → 分批粘贴到网页输入框。</p>
+          </div>
+        </div>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div>
+              <h2>01 / 输入原始内容</h2>
+              <p>支持整批粘贴 ed2k 链接，每行一条。</p>
+            </div>
+            <button id="clearInput" class="text-button" type="button">清空</button>
+          </div>
+          <textarea id="sourceInput" class="source-input" spellcheck="false"
+            placeholder="将全部 ed2k 链接粘贴到这里……&#10;&#10;ed2k://|file|www.98T.la@一起来看流星雨-01 原版.mp4|文件大小|HASH|/"></textarea>
+          <div class="input-footer">
+            <span id="parseHint">等待输入</span>
+            <button id="parseButton" class="primary-button" type="button">解析并分类</button>
+          </div>
+        </section>
+
+        <section id="resultsSection" class="section-card hidden">
+          <div class="section-title-row">
+            <div>
+              <h2>02 / 分类与批次</h2>
+              <p>仅展示文件名字段，例如 <code>www.98T.la@一起来看流星雨-01 原版.mp4</code>。</p>
+            </div>
+            <span id="resultCount" class="count-pill">0 条</span>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-box"><strong id="validCount">0</strong><span>可用条目</span></div>
+            <div class="stat-box"><strong id="categoryCount">0</strong><span>分类数量</span></div>
+            <div class="stat-box"><strong id="blockedCount">0</strong><span>安全拦截</span></div>
+          </div>
+
+          <div class="filter-row">
+            <label class="field-label" for="categorySelect">分类</label>
+            <select id="categorySelect" class="select-control">
+              <option value="__all__">全部分类</option>
+            </select>
+            <input id="searchInput" class="search-control" type="search" placeholder="搜索文件名或分类…">
+          </div>
+
+          <div class="batch-controls">
+            <div class="batch-size-control">
+              <label class="field-label" for="batchSize">每批条数</label>
+              <input id="batchSize" class="number-control" type="number" min="1" max="2000" value="100">
+            </div>
+            <div class="batch-meta" id="batchMeta">第 1 / 1 批</div>
+          </div>
+
+          <div class="batch-preview-wrap">
+            <div class="preview-heading">
+              <span>当前批次预览</span>
+              <span id="batchRange" class="muted">0 条</span>
+            </div>
+            <textarea id="batchPreview" class="batch-preview" readonly spellcheck="false"></textarea>
+          </div>
+
+          <div class="batch-actions">
+            <button id="copyBatch" class="secondary-button" type="button">复制本批</button>
+            <button id="selectTarget" class="secondary-button" type="button">选择网页输入框</button>
+            <button id="pasteBatch" class="primary-button" type="button">粘贴本批</button>
+          </div>
+
+          <div class="paste-options">
+            <label class="field-label" for="pasteMode">粘贴方式</label>
+            <select id="pasteMode" class="select-control compact">
+              <option value="replace">替换输入框内容</option>
+              <option value="append">追加到输入框末尾</option>
+            </select>
+            <label class="check-label"><input id="autoNext" type="checkbox"> 粘贴后自动切换下一批</label>
+          </div>
+
+          <div class="pagination">
+            <button id="prevBatch" class="page-button" type="button">上一批</button>
+            <span id="pageLabel">1 / 1</span>
+            <button id="nextBatch" class="page-button" type="button">下一批</button>
+          </div>
+          <div id="statusMessage" class="status-message" role="status"></div>
+        </section>
+
+        <section class="section-card target-card">
+          <div class="section-title-row">
+            <div>
+              <h2>03 / 网页目标</h2>
+              <p>先点击“选择网页输入框”，再回到网页点击目标输入框。</p>
+            </div>
+            <span id="targetState" class="target-state">未选择</span>
+          </div>
+          <div id="targetDescription" class="target-description">尚未绑定网页输入框。选择后即可将当前批次快速填入。</div>
+          <div class="target-tip">提示：插件通过当前标签页权限操作网页。浏览器内部页面、Chrome 商店页面等受限页面无法注入。</div>
+        </section>
+      </section>
+
+      <section id="engineView" class="view hidden">
+        <div class="plugin-header">
+          <button id="engineBack" class="icon-button" type="button" aria-label="返回插件板">←</button>
+          <div>
+            <div class="eyebrow">CORE / VISUAL INTERACTION ENGINE</div>
+            <h1>可视化交互引擎</h1>
+            <p>悬停高亮、点击锁定、检查属性、保存定位，并对选中元素执行操作。</p>
+          </div>
+        </div>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div>
+              <h2>01 / 元素选择器</h2>
+              <p>点击开始选择，再切换到网页，将鼠标移到目标元素并点击。</p>
+            </div>
+            <span id="vePickerState" class="target-state">待命</span>
+          </div>
+          <div class="ve-picker-actions">
+            <button id="veStartPicker" class="primary-button" type="button">◎ 选择网页元素</button>
+            <button id="veHighlight" class="secondary-button" type="button" disabled>重新高亮</button>
+            <button id="veClear" class="secondary-button" type="button" disabled>清除选择</button>
+          </div>
+          <div class="ve-hint">选择模式下按 Esc 可取消。悬停蓝色边框表示预选，绿色边框表示已锁定。</div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div>
+              <h2>02 / 元素检查器</h2>
+              <p>当前选择的元素属性与定位信息。</p>
+            </div>
+            <span id="veElementType" class="count-pill">未选择</span>
+          </div>
+          <div id="veEmpty" class="ve-empty">尚未选择网页元素。请先启动元素选择器。</div>
+          <div id="veInspector" class="hidden">
+            <div class="ve-property-grid">
+              <div><span>标签</span><strong id="veTag">—</strong></div>
+              <div><span>ID</span><strong id="veId">—</strong></div>
+              <div><span>类型</span><strong id="veType">—</strong></div>
+              <div><span>角色</span><strong id="veRole">—</strong></div>
+              <div><span>名称</span><strong id="veName">—</strong></div>
+              <div><span>Placeholder</span><strong id="vePlaceholder">—</strong></div>
+            </div>
+            <div class="ve-selector-box">
+              <div class="ve-selector-head"><span>CSS 定位器</span><button id="veCopySelector" class="text-button" type="button">复制</button></div>
+              <code id="veSelector"></code>
+            </div>
+            <div class="ve-selector-box">
+              <div class="ve-selector-head"><span>页面与元素文本</span></div>
+              <div id="vePageInfo" class="ve-small-info"></div>
+              <div id="veTextInfo" class="ve-small-info"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div>
+              <h2>03 / 元素操作</h2>
+              <p>操作只针对当前锁定的元素，点击动作需要你主动确认。</p>
+            </div>
+          </div>
+          <label class="field-label" for="veFillValue">输入内容</label>
+          <textarea id="veFillValue" class="ve-fill-input" placeholder="输入要填入网页元素的内容……"></textarea>
+          <div class="ve-action-row">
+            <select id="veFillMode" class="select-control compact">
+              <option value="replace">替换内容</option>
+              <option value="append">追加内容</option>
+            </select>
+            <button id="veFill" class="secondary-button" type="button" disabled>填入选中元素</button>
+            <button id="veClick" class="primary-button" type="button" disabled>点击选中元素</button>
+          </div>
+          <div class="ve-hint">说明：网页可能拦截脚本触发的点击，或要求真实用户手势；提交、删除、付款等敏感动作仍应在网页中人工核对。</div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div>
+              <h2>04 / 元素定位库</h2>
+              <p>将常用元素保存为模板，后续可在同一网站重新定位。</p>
+            </div>
+          </div>
+          <div class="ve-save-row">
+            <input id="veTemplateName" class="search-control" type="text" placeholder="模板名称，例如：115 下载链接输入框">
+            <button id="veSaveTemplate" class="primary-button" type="button" disabled>保存定位</button>
+          </div>
+          <div id="veSavedTargets" class="ve-saved-list">
+            <div class="ve-empty">还没有保存的元素定位。</div>
+          </div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div>
+              <h2>05 / 操作记录</h2>
+              <p>记录本次会话中的选择、填入与点击操作。</p>
+            </div>
+            <button id="veClearLog" class="text-button" type="button">清空记录</button>
+          </div>
+          <div id="veActionLog" class="ve-log-list"><div class="ve-empty">暂无操作记录。</div></div>
+        </section>
+        <div id="veStatus" class="ve-status" role="status"></div>
+      </section>
+
+
+      <section id="browserView" class="view hidden">
+        <div class="plugin-header">
+          <button id="browserBack" class="icon-button" type="button" aria-label="返回插件板">←</button>
+          <div>
+            <div class="eyebrow">CORE / BROWSER AUTOMATION API</div>
+            <h1>浏览器自动化控制台</h1>
+            <p>统一管理标签页、页面导航、元素定位和网页操作。</p>
+          </div>
+        </div>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>01 / 标签页管理</h2><p>列出当前浏览器窗口中的标签页，可切换、刷新和关闭。</p></div>
+            <button id="baRefreshTabs" class="secondary-button" type="button">刷新列表</button>
+          </div>
+          <div id="baTabsList" class="ba-tabs-list"><div class="ve-empty">正在读取标签页……</div></div>
+          <div class="ba-selected-tab">
+            <span>当前操作标签页</span>
+            <strong id="baSelectedTabLabel">尚未选择</strong>
+          </div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>02 / 页面导航</h2><p>只允许 HTTP / HTTPS 地址。新建标签页或在选中标签页中导航。</p></div>
+          </div>
+          <label class="field-label" for="baUrl">网页地址</label>
+          <input id="baUrl" class="search-control wf-full" type="url" placeholder="https://example.com">
+          <div class="ba-action-row">
+            <button id="baNavigate" class="primary-button" type="button">在当前标签页打开</button>
+            <button id="baOpenTab" class="secondary-button" type="button">新建标签页</button>
+          </div>
+          <div class="ve-hint">导航本身不需要读取网页内容；访问页面 DOM 前，需要对该网站单独授权。</div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>03 / 页面访问权限</h2><p>为选中的网站请求可选访问权限，允许自动化引擎注入页面脚本。</p></div>
+            <span id="baPermissionState" class="target-state">未检查</span>
+          </div>
+          <div class="ba-action-row">
+            <button id="baConnectTab" class="primary-button" type="button">授权访问当前网站</button>
+            <button id="baPageInfo" class="secondary-button" type="button">读取页面信息</button>
+          </div>
+          <div id="baPageSummary" class="ba-page-summary">尚未读取页面信息。</div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>04 / 元素定位与操作</h2><p>使用 CSS 选择器查找元素；定位失败时可使用备用属性对象。</p></div>
+          </div>
+          <label class="field-label" for="baSelector">CSS 选择器</label>
+          <input id="baSelector" class="search-control wf-full" type="text" placeholder='例如：input[name="keyword"] 或 #search'>
+          <label class="field-label wf-label-gap" for="baFallback">备用定位属性（JSON，可选）</label>
+          <textarea id="baFallback" class="ve-fill-input" placeholder='例如：{"placeholder":"搜索","role":"textbox"}'></textarea>
+          <div class="ba-action-row">
+            <button id="baFind" class="secondary-button" type="button">查找元素</button>
+            <button id="baReadText" class="secondary-button" type="button">读取文本</button>
+            <button id="baWait" class="secondary-button" type="button">等待出现</button>
+          </div>
+          <label class="field-label wf-label-gap" for="baFillValue">填写内容</label>
+          <textarea id="baFillValue" class="ve-fill-input" placeholder="要写入网页输入框的内容……"></textarea>
+          <div class="ba-action-row">
+            <button id="baFill" class="primary-button" type="button">填写第一个匹配项</button>
+            <button id="baBatchFill" class="secondary-button" type="button">批量填写匹配项</button>
+            <button id="baClick" class="secondary-button" type="button">确认后点击</button>
+          </div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>05 / 页面资源记录</h2><p>读取 Performance API 中已加载的资源条目，不读取请求正文或 Cookie。</p></div>
+            <button id="baResources" class="secondary-button" type="button">读取资源</button>
+          </div>
+          <div class="ve-hint">这是页面性能资源记录，不是完整网络抓包；无法查看请求/响应正文、认证信息或 WebSocket 帧。</div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>06 / 调试输出</h2><p>查看 API 返回值、执行结果与错误。</p></div>
+            <button id="baClearOutput" class="text-button" type="button">清空</button>
+          </div>
+          <div id="baStatus" class="ve-status" role="status">Browser Automation API 已就绪。</div>
+          <pre id="baOutput" class="ba-output">等待操作……</pre>
+          <div id="baLog" class="ve-log-list"><div class="ve-empty">尚无操作记录。</div></div>
+        </section>
+      </section>
+
+      <section id="workflowView" class="view hidden">
+        <div class="plugin-header">
+          <button id="workflowBack" class="icon-button" type="button" aria-label="返回插件板">←</button>
+          <div>
+            <div class="eyebrow">AUTOMATION / RUNTIME V1.3</div>
+            <h1>自动化工作流</h1>
+            <p>条件分支、循环、等待元素、页面导航、超时重试与执行记录。</p>
+          </div>
+        </div>
+
+        <section class="section-card wf-canvas-card">
+          <div class="section-title-row">
+            <div>
+              <h2>01 / 可视化流程画布</h2>
+              <p>拖动节点调整布局；从节点右侧输出端连到目标节点左侧输入端。</p>
+            </div>
+            <span class="count-pill">NODE EDITOR</span>
+          </div>
+          <div class="wf-canvas-toolbar">
+            <label class="wf-scope-control">
+              <span>当前流程区域</span>
+              <select id="wfScope" class="select-control">
+                <option value="[]">主流程</option>
+              </select>
+            </label>
+            <div class="wf-canvas-tools">
+              <button id="wfConnectMode" class="secondary-button" type="button">连线模式</button>
+              <button id="wfAutoLayout" class="secondary-button" type="button">自动布局</button>
+              <button id="wfZoomOut" class="secondary-button" type="button" aria-label="缩小">−</button>
+              <button id="wfZoomIn" class="secondary-button" type="button" aria-label="放大">＋</button>
+              <button id="wfZoomReset" class="secondary-button" type="button">100%</button>
+            </div>
+          </div>
+          <div id="wfCanvasViewport" class="wf-canvas-viewport">
+            <div id="wfCanvasStage" class="wf-canvas-stage">
+              <svg id="wfCanvasEdges" class="wf-canvas-edges" aria-hidden="true"></svg>
+              <div id="wfCanvasNodes" class="wf-canvas-nodes"></div>
+            </div>
+          </div>
+          <div class="wf-canvas-legend">
+            <span><i class="legend-dot action"></i>动作节点</span>
+            <span><i class="legend-dot condition"></i>条件节点</span>
+            <span><i class="legend-dot loop"></i>循环节点</span>
+            <span><i class="legend-dot active"></i>执行中</span>
+          </div>
+          <div id="wfCanvasHint" class="ve-hint">提示：连接采用当前分支内的顺序流程。IF 的 THEN / ELSE 和 LOOP BODY 在各自子流程区域中编辑。</div>
+        </section>
+
+        <section class="section-card wf-inspector-card">
+          <div class="section-title-row">
+            <div>
+              <h2>02 / 节点属性</h2>
+              <p>选择画布节点后，在这里修改节点参数。</p>
+            </div>
+            <span id="wfInspectorType" class="count-pill">未选择节点</span>
+          </div>
+          <div id="wfInspectorEmpty" class="ve-empty">点击画布中的一个节点，查看和编辑它的属性。</div>
+          <div id="wfInspectorFields" class="hidden">
+            <label class="field-label" for="wfInspectorName">节点名称</label>
+            <input id="wfInspectorName" class="search-control wf-full" type="text" placeholder="节点名称">
+            <label class="field-label wf-label-gap" for="wfInspectorTarget">目标元素</label>
+            <select id="wfInspectorTarget" class="select-control wf-full">
+              <option value="">无目标元素</option>
+            </select>
+            <div id="wfInspectorValueWrap">
+              <label class="field-label wf-label-gap" for="wfInspectorValue">内容 / 预期文本 / URL 片段</label>
+              <textarea id="wfInspectorValue" class="ve-fill-input" placeholder="节点参数"></textarea>
+            </div>
+            <div class="wf-runtime-settings">
+              <div>
+                <label class="field-label" for="wfInspectorTimeout">超时（毫秒）</label>
+                <input id="wfInspectorTimeout" class="number-control" type="number" min="500" max="120000">
+              </div>
+              <div>
+                <label class="field-label" for="wfInspectorRetries">失败重试</label>
+                <input id="wfInspectorRetries" class="number-control" type="number" min="0" max="5">
+              </div>
+            </div>
+            <div id="wfInspectorConditionWrap" class="wf-field-group hidden">
+              <label class="field-label wf-label-gap" for="wfInspectorCondition">IF 判断条件</label>
+              <select id="wfInspectorCondition" class="select-control wf-full">
+                <option value="visible">元素可见</option>
+                <option value="enabled">元素可用</option>
+                <option value="text">元素文本包含</option>
+              </select>
+            </div>
+            <div id="wfInspectorRepeatWrap" class="wf-field-group hidden">
+              <label class="field-label wf-label-gap" for="wfInspectorRepeat">循环次数（1–20）</label>
+              <input id="wfInspectorRepeat" class="number-control" type="number" min="1" max="20">
+            </div>
+            <div class="wf-inspector-branch-actions">
+              <button id="wfInspectorThen" class="secondary-button hidden" type="button">编辑 THEN 分支</button>
+              <button id="wfInspectorElse" class="secondary-button hidden" type="button">编辑 ELSE 分支</button>
+              <button id="wfInspectorBody" class="secondary-button hidden" type="button">编辑 LOOP BODY</button>
+            </div>
+            <div class="wf-save-row">
+              <button id="wfInspectorDelete" class="secondary-button danger-text" type="button">删除节点</button>
+              <button id="wfInspectorSave" class="primary-button" type="button">保存节点属性</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>03 / 工作流</h2><p>保存、载入和管理本地工作流。</p></div>
+            <span class="count-pill">V1.4</span>
+          </div>
+          <label class="field-label" for="wfName">工作流名称</label>
+          <input id="wfName" class="search-control wf-full" type="text" value="新建网页操作流程" placeholder="例如：表单填写流程">
+          <div class="wf-load-row">
+            <select id="wfSavedSelect" class="select-control"><option value="">选择已保存工作流</option></select>
+            <button id="wfLoad" class="secondary-button" type="button">载入</button>
+            <button id="wfDelete" class="secondary-button danger-text" type="button">删除</button>
+          </div>
+          <div class="wf-save-row">
+            <button id="wfNew" class="secondary-button" type="button">新建</button>
+            <button id="wfSave" class="primary-button" type="button">保存工作流</button>
+          </div>
+          <div class="wf-save-row">
+            <button id="wfExport" class="secondary-button" type="button">导出 JSON</button>
+            <button id="wfImport" class="secondary-button" type="button">导入 JSON</button>
+            <input id="wfImportFile" type="file" accept="application/json,.json" class="hidden">
+          </div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>04 / 添加节点</h2><p>网页元素需先在 Visual Interaction Engine 中保存定位模板。</p></div>
+          </div>
+          <label class="field-label wf-label-gap" for="wfTarget">目标元素</label>
+          <select id="wfTarget" class="select-control wf-full">
+            <option value="">先保存一个元素定位</option>
+          </select>
+          <label class="field-label wf-label-gap" for="wfAction">操作类型</label>
+          <select id="wfAction" class="select-control wf-full">
+            <option value="highlight">定位并高亮</option>
+            <option value="fill">填写内容（替换）</option>
+            <option value="append">追加内容</option>
+            <option value="click">点击元素（需确认）</option>
+            <option value="verify-visible">检查元素可见</option>
+            <option value="verify-enabled">检查元素可用</option>
+            <option value="verify-text">检查元素文本</option>
+            <option value="wait-element">等待元素出现</option>
+            <option value="wait-navigation">等待页面导航</option>
+            <option value="wait">等待指定时间</option>
+            <option value="if">IF 条件分支（含 ELSE）</option>
+            <option value="repeat">LOOP 循环</option>
+            <option value="checkpoint">人工确认 / 暂停点</option>
+          </select>
+
+          <div id="wfConditionGroup" class="wf-field-group hidden">
+            <label class="field-label wf-label-gap" for="wfConditionType">IF 判断条件</label>
+            <select id="wfConditionType" class="select-control wf-full">
+              <option value="visible">元素可见</option>
+              <option value="enabled">元素可用</option>
+              <option value="text">元素文本包含</option>
+            </select>
+          </div>
+          <div id="wfValueGroup" class="wf-field-group">
+            <label class="field-label wf-label-gap" for="wfValue">填写内容 / 预期文本 / URL 片段</label>
+            <textarea id="wfValue" class="ve-fill-input" placeholder="填写内容、条件文本，或导航后 URL 应包含的片段。"></textarea>
+          </div>
+          <div id="wfWaitGroup" class="wf-field-group hidden">
+            <label class="field-label wf-label-gap" for="wfWait">等待时间（毫秒）</label>
+            <input id="wfWait" class="number-control" type="number" min="100" max="120000" value="1000">
+          </div>
+          <div id="wfRepeatGroup" class="wf-field-group hidden">
+            <label class="field-label wf-label-gap" for="wfRepeatCount">循环次数（1–20）</label>
+            <input id="wfRepeatCount" class="number-control" type="number" min="1" max="20" value="3">
+          </div>
+          <div class="wf-runtime-settings">
+            <div>
+              <label class="field-label" for="wfTimeout">超时（毫秒）</label>
+              <input id="wfTimeout" class="number-control" type="number" min="500" max="120000" value="10000">
+            </div>
+            <div>
+              <label class="field-label" for="wfRetries">失败重试</label>
+              <input id="wfRetries" class="number-control" type="number" min="0" max="5" value="1">
+            </div>
+          </div>
+          <div class="ve-hint">点击动作不会自动重试，避免重复提交。IF 分支和 LOOP 循环可在“插入位置”中选择对应子流程。</div>
+          <button id="wfAddStep" class="primary-button wf-add-button" type="button">＋ 添加节点到画布</button>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>05 / 节点结构</h2><p>创建 IF/ELSE 与 LOOP 后，可切换插入位置构建子流程。</p></div>
+            <span id="wfStepCount" class="count-pill">0 步</span>
+          </div>
+          <div id="wfSteps" class="wf-steps"><div class="ve-empty">还没有步骤。先添加一个操作。</div></div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-title-row">
+            <div><h2>06 / 执行控制</h2><p>可请求工作流涉及网站的访问权限；跨域页面需要逐个授权。</p></div>
+            <span id="wfRunState" class="target-state">待命</span>
+          </div>
+          <div class="wf-run-buttons">
+            <button id="wfRun" class="primary-button" type="button">▶ 执行工作流</button>
+            <button id="wfStop" class="secondary-button" type="button" disabled>停止</button>
+          </div>
+          <div class="wf-progress-track"><div id="wfProgressBar" class="wf-progress-bar"></div></div>
+          <div id="wfProgressText" class="wf-progress-text">等待执行 · 0 / 0</div>
+          <div id="wfRunLog" class="ve-log-list"><div class="ve-empty">尚无执行记录。</div></div>
+        </section>
+        <div id="wfStatus" class="ve-status" role="status"></div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <span>LINK BATCH PLUGIN BOARD</span>
+      <span>V1.8.0</span>
+    </footer>
+  </div>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

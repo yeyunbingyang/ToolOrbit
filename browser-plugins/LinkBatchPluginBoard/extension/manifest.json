@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Link Batch Plugin Board",
+  "version": "1.8.0",
+  "description": "插件包导入与验证、依赖检查、版本升级回滚、声明式插件运行和开发者调试工具。",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqF5jff6QNugHo70WnGbluv3Iws5WTagixivkEJCkupgcyDnnhIDdMBJNKiLoGhQhAgKi75WAoDCUIQXmYQ/RZ69WkUeWJ9cetKrcuXqXDVNq9vLskbBsc2uL8RVQnywHIijgWTkab8KtxMHiyDvR8OPj5xeHzB7AMK6RApisw2eR7pNkY+519LrbbcV5n4aVEG1j9rVvwBAQIoiiKNLpLJkf79DEbSMvb7qrqffrSArgaNBKohKurdUxdTUV5oPwZ6TGMw4+APO78cdahqszrc8lCuyYSBiMak6ig79wKVchlQAMFw5HrwgYrmXmBbv1sk4RTWG39rQ5RkZAfK8gXwIDAQAB",
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "打开 Link Batch 插件板"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ]
+}
