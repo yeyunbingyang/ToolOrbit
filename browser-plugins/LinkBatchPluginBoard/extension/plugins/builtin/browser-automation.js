@@ -1,9 +1,9 @@
 export default {
   builtin: true,
   id: "browser-automation",
-  name: "Browser Automation Console",
+  name: "浏览器自动化控制台",
   version: "1.5.0",
-  description: "统一浏览器 API、多标签页管理、页面导航、元素查找、等待、读取与批量操作。",
+  description: "统一管理浏览器标签页、页面导航、元素定位、内容读取与批量操作。",
   icon: "⌁",
   category: "browser",
   viewId: "browserView",

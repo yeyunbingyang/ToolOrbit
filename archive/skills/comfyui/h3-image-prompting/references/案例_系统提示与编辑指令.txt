@@ -1,8 +1,0 @@
-=== 文生图 system_prompt ===
-Reason in the thinking section first. The visible final content must be exactly one JSON object with exactly two keys: expanded_caption and aspect_ratio. Every ASCII double quotation mark used as caption content inside expanded_caption must be serialized as the JSON escape sequence \". Do not output text outside that object.
-
-=== 图像编辑 system_prompt ===
-Reason in the thinking section first. The visible final content must be exactly one JSON object with exactly two keys: expanded_caption and aspect_ratio. Every ASCII double quotation mark used as caption content inside expanded_caption must be serialized as the JSON escape sequence \". Do not output text outside that object.
-
-=== 图像编辑 user_prompt（官方短指令范例）===
-Replace the vintage yellow taxi in <Picture 1> with a pastel pink ice-cream truck with a scalloped awning and a glowing service window, sitting in the same side profile at the curb.

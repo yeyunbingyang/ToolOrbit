@@ -1,9 +1,9 @@
 export default {
   builtin: true,
   id: "workflow-builder",
-  name: "Visual Workflow Designer",
+  name: "可视化工作流设计器",
   version: "1.4.0",
-  description: "节点画布、拖拽编排、流程连线、IF/ELSE、LOOP、属性编辑与 JSON 工作流管理。",
+  description: "通过节点画布编排自动化流程，支持条件分支、循环、属性编辑与工作流管理。",
   icon: "⌘",
   category: "automation",
   viewId: "workflowView",

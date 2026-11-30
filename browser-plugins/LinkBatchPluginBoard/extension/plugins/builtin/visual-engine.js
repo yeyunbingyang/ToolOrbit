@@ -1,9 +1,9 @@
 export default {
   builtin: true,
   id: "visual-engine",
-  name: "Visual Interaction Engine",
+  name: "网页元素交互引擎",
   version: "1.1.0",
-  description: "鼠标高亮选择网页元素，检查属性、保存定位并执行输入或点击。",
+  description: "在网页中点选目标元素，查看属性、保存定位规则并执行输入或点击。",
   icon: "◎",
   category: "browser",
   viewId: "engineView",

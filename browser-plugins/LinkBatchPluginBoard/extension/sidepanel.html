@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ToolOrbit · Browser Extension</title>
+  <title>ToolOrbit · 浏览器扩展</title>
   <link rel="stylesheet" href="sidepanel.css">
 </head>
 <body>
   <div class="app-shell">
-    <aside class="brand-rail" aria-label="ToolOrbit brand">
+    <aside class="brand-rail" aria-label="ToolOrbit 品牌标识">
       <div class="rail-mark">TO</div>
       <div class="rail-word">TOOLORBIT</div>
-      <div class="rail-foot">LOCAL EXTENSION SYSTEM / V1.8.1</div>
+      <div class="rail-foot">本地扩展系统 / V1.8.2</div>
     </aside>
     <div class="app-main">
     <header class="topbar">
@@ -19,22 +19,22 @@
         <div class="brand-mark">TO</div>
         <div>
           <div class="brand-title">ToolOrbit</div>
-          <div class="brand-subtitle">BROWSER EXTENSION / V1.8.1</div>
+          <div class="brand-subtitle">浏览器扩展 / V1.8.2</div>
         </div>
       </div>
-      <span class="local-pill"><i></i> LOCAL EXECUTION</span>
+      <span class="local-pill"><i></i> 本地运行</span>
     </header>
 
     <main>
       <section id="boardView" class="view">
         <section class="board-hero" aria-labelledby="boardHeroTitle">
           <div class="board-hero-main">
-            <div class="eyebrow">TOOLORBIT / EXTENSION ECOSYSTEM</div>
-            <h1 id="boardHeroTitle">ONE PANEL.<br><span>INFINITE</span><br>WORKFLOWS.</h1>
+            <div class="eyebrow">TOOLORBIT / 浏览器扩展生态</div>
+            <h1 id="boardHeroTitle">一个入口。<br><span>整合全部</span><br>工具能力。</h1>
             <p>把浏览器采集、网页交互、自动化执行与站点工具整合进一个控制面板。一个入口，管理全部扩展能力。</p>
             <div class="hero-actions">
               <button id="boardOpenManager" class="primary-button" type="button">打开插件管理器 <span aria-hidden="true">↗</span></button>
-              <span class="hero-meta">08 MODULES / 03 SITE INTEGRATIONS</span>
+              <span class="hero-meta">08 个模块 / 03 个站点集成</span>
             </div>
           </div>
           <div class="hero-reticle" aria-hidden="true"><i></i><b></b></div>
@@ -42,16 +42,16 @@
         </section>
         <div class="module-heading">
           <div>
-            <h2>MODULE DIRECTORY / 模块目录</h2>
+            <h2>模块目录</h2>
             <p>核心工具、站点集成与插件运行时统一管理</p>
           </div>
-          <span class="module-count">08 REGISTERED MODULES · LOCAL EXECUTION</span>
+          <span class="module-count">08 个模块 · 本地运行</span>
         </div>
         <div id="pluginCards" class="plugin-grid"></div>
         <div class="architecture-note">
           <div class="note-icon">＋</div>
           <div>
-            <strong>LOCAL-FIRST PLUGIN ECOSYSTEM</strong>
+            <strong>本地优先 · 插件生态</strong>
             <p>本地运行、按需授权、声明式插件包与统一 SDK。扩展能力由宿主统一管理。</p>
           </div>
         </div>
@@ -61,7 +61,7 @@
         <div class="plugin-header">
           <button id="pluginManagerBack" class="icon-button" type="button" aria-label="返回插件板">←</button>
           <div>
-            <div class="eyebrow">SYSTEM / PLUGIN ECOSYSTEM</div>
+            <div class="eyebrow">系统管理 / 插件生态</div>
             <h1>插件管理器</h1>
             <p>管理插件启停、运行状态、生命周期和独立数据空间。</p>
           </div>
@@ -78,7 +78,7 @@
             <div class="pm-stat"><strong id="pmActive">0</strong><span>运行中</span></div>
             <div class="pm-stat"><strong id="pmErrors">0</strong><span>异常</span></div>
           </div>
-          <div id="pmRuntimeStatus" class="pm-runtime-status">Plugin Runtime 正在初始化……</div>
+          <div id="pmRuntimeStatus" class="pm-runtime-status">插件运行时正在初始化……</div>
         </section>
 
         <section class="section-card">
@@ -92,7 +92,7 @@
         <section class="section-card" id="pmPackageManagerSection">
           <div class="section-title-row">
             <div><h2>03 / 插件包管理</h2><p>导入本地 ZIP、检查插件清单与依赖、安装、升级和回滚。</p></div>
-            <span class="count-pill">Package Manager V1.7</span>
+            <span class="count-pill">插件包管理器 V1.7</span>
           </div>
           <div class="pm-package-import">
             <div class="pm-package-import-copy">
@@ -120,21 +120,21 @@
 
         <section class="section-card">
           <div class="section-title-row">
-            <div><h2>04 / Plugin SDK</h2><p>插件通过统一 SDK 获取浏览器 API、独立存储、事件和插件间消息。</p></div>
+            <div><h2>04 / 插件开发接口（SDK）</h2><p>通过统一开发接口调用浏览器能力、独立存储、事件总线与插件间消息。</p></div>
             <span class="count-pill">SDK V1.6</span>
           </div>
           <div class="pm-api-grid">
-            <div><strong>Browser API</strong><span>共享标签页、导航、元素操作能力</span></div>
-            <div><strong>Scoped Storage</strong><span>每个插件独立的本地数据命名空间</span></div>
-            <div><strong>Event Bus</strong><span>跨插件事件订阅与发布</span></div>
-            <div><strong>Plugin Messaging</strong><span>按插件 ID 发送请求并接收结果</span></div>
-            <div><strong>Lifecycle</strong><span>启动、停用与资源清理回调</span></div>
-            <div><strong>Permissions</strong><span>统一申请和检查网站访问权限</span></div>
+            <div><strong>浏览器接口</strong><span>标签页管理、页面导航与网页元素操作</span></div>
+            <div><strong>插件独立存储</strong><span>为每个插件提供独立的本地数据空间</span></div>
+            <div><strong>事件总线</strong><span>支持插件之间订阅与发布事件</span></div>
+            <div><strong>插件消息通信</strong><span>根据插件编号发送请求并接收结果</span></div>
+            <div><strong>生命周期管理</strong><span>管理插件启动、停用与资源清理</span></div>
+            <div><strong>网站权限管理</strong><span>统一申请、检查与管理站点访问权限</span></div>
           </div>
-          <pre class="pm-code">// 在插件 onActivate(context) 中使用 SDK
+          <pre class="pm-code">// 在插件激活时使用开发接口
 const { api, storage, events, messaging, permissions, lifecycle } = context;
 
-// 插件独立存储
+// 插件独立数据存储
 await storage.set("lastTarget", "https://example.com");
 const target = await storage.get("lastTarget", "");
 
@@ -156,7 +156,7 @@ const pong = await messaging.send("browser-automation", "ping");</pre>
 
         <section id="pmLogsSection" class="section-card hidden">
           <div class="section-title-row">
-            <div><h2>05 / 生命周期与调试日志</h2><p>记录插件启动、停用、消息调用和运行错误。</p></div>
+            <div><h2>05 / 生命周期与运行日志</h2><p>记录插件启动、停用、消息调用和运行错误。</p></div>
             <button id="pmClearLogs" class="text-button" type="button">清空日志</button>
           </div>
           <div id="pmLogs" class="pm-logs"><div class="ve-empty">尚无运行事件。</div></div>
@@ -681,8 +681,8 @@ const pong = await messaging.send("browser-automation", "ping");</pre>
     </main>
 
     <footer class="footer">
-      <span>TOOLORBIT / BROWSER EXTENSION ECOSYSTEM</span>
-      <span>V1.8.1</span>
+      <span>TOOLORBIT / 浏览器扩展生态</span>
+      <span>V1.8.2</span>
     </footer>
     </div>
   </div>

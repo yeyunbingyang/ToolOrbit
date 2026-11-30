@@ -1,6 +1,0 @@
-# Windows-only launcher/script files are stored byte-for-byte.
-# GitHub API writes these files directly, so text normalization would make
-# a clean Windows checkout appear modified immediately after checkout.
-*.bat -text
-*.cmd -text
-*.ps1 -text
