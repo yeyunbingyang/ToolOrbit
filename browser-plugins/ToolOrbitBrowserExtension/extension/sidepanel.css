@@ -1,5 +1,5 @@
-/* ToolOrbit 浏览器扩展 V1.8 — 红黑机械主题
-   近黑偏红画布、信号红只用于结构与状态、HUD 取景角标与扫描线，正文保持骨白可读。 */
+/* ToolOrbit 浏览器扩展 V1.9.0 — Revaprasetya Ice Blue
+   白色画布、海军蓝正文、亮蓝交互、冰蓝表面；像素花朵纹理与 CSS 涟漪用于主操作反馈。 */
 * { box-sizing: border-box; }
 :root {
   color-scheme: light;
@@ -33,14 +33,14 @@ body {
   font: 13px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-/* 红色顶光 + 暗角 */
+/* 旧版背景层：由 V1.9.0 Ice Blue 覆盖为轻量蓝色环境光 */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background: radial-gradient(90% 46% at 8% -12%, rgba(45,135,228,0.20), transparent 62%),
     radial-gradient(70% 40% at 108% 4%, rgba(45,135,228,0.14), transparent 68%),
     radial-gradient(140% 100% at 50% 45%, transparent 42%, #FFFFFF 100%);
 }
-/* 扫描线 + 颗粒 */
+/* 旧版颗粒层：由 V1.9.0 覆盖规则关闭 */
 body::after {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
   background-image: repeating-linear-gradient(0deg, rgba(45,135,228,0.05) 0 1px, transparent 1px 3px),
