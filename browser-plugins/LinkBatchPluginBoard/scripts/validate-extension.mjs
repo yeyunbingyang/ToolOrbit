@@ -71,7 +71,7 @@ check("Manifest V3 and version metadata", () => {
   const parsed = JSON.parse(readRequired(manifestPath, "manifest.json"));
   assert.equal(parsed.manifest_version, 3);
   assert.match(parsed.version, /^\d+\.\d+\.\d+$/);
-  assert.equal(parsed.name, "ToolOrbit Browser Extension");
+  assert.equal(parsed.name, "ToolOrbit 浏览器扩展");
 });
 
 const manifest = JSON.parse(readRequired(manifestPath, "manifest.json"));

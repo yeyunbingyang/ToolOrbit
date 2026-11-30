@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "ToolOrbit Browser Extension",
+  "name": "ToolOrbit 浏览器扩展",
   "version": "1.8.2",
   "description": "插件包导入与验证、依赖检查、版本升级回滚、声明式插件运行和开发者调试工具。",
   "minimum_chrome_version": "116",

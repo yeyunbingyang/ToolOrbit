@@ -1,6 +1,6 @@
 # ToolOrbit 浏览器扩展 V1.8.2
 
-Chrome Manifest V3 extension. The unified ToolOrbit side panel brings the plugin board, package manager, Plugin SDK, browser automation engine and site integrations into one local-first control surface.
+这是基于 Chrome Manifest V3 的本地浏览器扩展。ToolOrbit 侧栏将插件工作台、插件包管理、开发接口、浏览器自动化和站点集成统一到一个入口。
 
 ## V1.8.2 — 中文界面与可读性优化
 
