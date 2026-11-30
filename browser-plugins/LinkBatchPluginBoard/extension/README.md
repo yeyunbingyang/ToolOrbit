@@ -1,6 +1,14 @@
-# ToolOrbit Browser Extension V1.8.1
+# ToolOrbit 浏览器扩展 V1.8.2
 
 Chrome Manifest V3 extension. The unified ToolOrbit side panel brings the plugin board, package manager, Plugin SDK, browser automation engine and site integrations into one local-first control surface.
+
+## V1.8.2 — 中文界面与可读性优化
+
+- 将插件管理器、插件名称、模块分类、状态、权限说明和首页主要入口统一为中文显示。
+- 提高插件管理器标题、插件名称、描述、状态、统计数字和按钮的字号与对比度。
+- 将插件编号、版本、分类和权限拆分为独立信息标签，避免技术元数据挤成一行。
+- 保留 HUXLEY 冷蓝黑工业 HUD、信号红操作强调和现有交互结构。
+- 扩展版本更新为 1.8.2；插件 ID、扩展 ID、权限、数据存储与运行接口保持不变。
 
 ## V1.8.1 — HUXLEY Interface
 

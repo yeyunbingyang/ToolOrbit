@@ -88,7 +88,7 @@ export default {
   id: "supjav-filter",
   name: "SupJav 标签过滤",
   version: "1.0.0",
-  description: "在 SupJav 演员分页隐藏标题不含指定标签的作品。",
+  description: "在演员作品列表中按指定标签筛选内容，隐藏不符合条件的条目。",
   icon: "⛃",
   category: "content",
   capabilities: ["tabs", "scripting", "optional-host-permissions"],

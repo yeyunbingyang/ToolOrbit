@@ -76,9 +76,9 @@ function buildPanel() {
 export default {
   builtin: true,
   id: "reading-connect",
-  name: "原帖连看",
+  name: "论坛原帖连看",
   version: "1.0.0",
-  description: "按队列切换论坛原帖，并在帖子页同步阅读标记。",
+  description: "按阅读队列切换论坛原帖，并同步阅读进度与标记。",
   icon: "⇄",
   category: "content",
   capabilities: ["tabs", "scripting", "storage", "optional-host-permissions"],
