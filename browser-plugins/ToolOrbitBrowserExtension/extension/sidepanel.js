@@ -121,6 +121,8 @@ function applyPluginBoardFilters() {
 
   const total = cards.length;
   const hasFilter = !!query || pluginBoardSearchState.category !== "__all__";
+  $("boardView").classList.toggle("is-searching", hasFilter);
+  host.classList.toggle("has-single-result", hasFilter && visible === 1);
   $("moduleCount").textContent = hasFilter
     ? `显示 ${visible} / ${total} 个模块`
     : `${String(total).padStart(2, "0")} 个模块 · 本地运行`;

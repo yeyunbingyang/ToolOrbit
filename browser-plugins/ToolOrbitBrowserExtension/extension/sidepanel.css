@@ -1523,3 +1523,30 @@ body { font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Segoe UI"
     font-size: 9px;
   }
 }
+
+
+/* Search mode — move the directory into focus and keep its controls reachable */
+#boardView.is-searching .board-hero {
+  display: none;
+}
+
+#boardView.is-searching .module-toolbar {
+  position: sticky;
+  top: 46px;
+  z-index: 4;
+  margin-bottom: 12px;
+  padding: 10px 0 12px;
+  border-bottom: 1px solid #28323c;
+  background: rgba(8, 11, 16, .98);
+}
+
+#boardView .plugin-grid.has-single-result .plugin-card:not([hidden]) {
+  grid-column: 1 / -1;
+  max-width: 760px;
+}
+
+@container board (max-width: 819px) {
+  #boardView .plugin-grid.has-single-result .plugin-card:not([hidden]) {
+    max-width: none;
+  }
+}

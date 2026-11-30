@@ -175,6 +175,10 @@ check("Plugin board quick search and category filters are available", () => {
   assert.match(html, /data-plugin-filter="tools"/);
   assert.match(html, /id="pluginSearchEmpty"/);
   assert.ok(js.includes("function applyPluginBoardFilters()"));
+  assert.ok(js.includes('classList.toggle("is-searching", hasFilter)'));
+  assert.ok(js.includes('classList.toggle("has-single-result", hasFilter && visible === 1)'));
+  assert.ok(css.includes("#boardView.is-searching .board-hero"));
+  assert.ok(css.includes("#boardView .plugin-grid.has-single-result"));
   assert.ok(js.includes('event.key.toLowerCase() === "k"'));
   assert.ok(js.includes('event.key === "/"'));
   assert.ok(css.includes("#boardView .module-search:focus-within"));
