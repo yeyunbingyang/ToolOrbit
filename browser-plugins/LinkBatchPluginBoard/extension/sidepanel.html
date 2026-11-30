@@ -3,39 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Link Batch 插件板</title>
+  <title>ToolOrbit · Browser Extension</title>
   <link rel="stylesheet" href="sidepanel.css">
 </head>
 <body>
   <div class="app-shell">
+    <aside class="brand-rail" aria-label="ToolOrbit brand">
+      <div class="rail-mark">TO</div>
+      <div class="rail-word">TOOLORBIT</div>
+      <div class="rail-foot">LOCAL EXTENSION SYSTEM / V1.8.1</div>
+    </aside>
+    <div class="app-main">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark">LB</div>
+        <div class="brand-mark">TO</div>
         <div>
-          <div class="brand-title">Link Batch</div>
-          <div class="brand-subtitle">PLUGIN BOARD · V1.8</div>
+          <div class="brand-title">ToolOrbit</div>
+          <div class="brand-subtitle">BROWSER EXTENSION / V1.8.1</div>
         </div>
       </div>
-      <span class="local-pill"><i></i> 本地处理</span>
+      <span class="local-pill"><i></i> LOCAL EXECUTION</span>
     </header>
 
     <main>
       <section id="boardView" class="view">
-        <div class="page-heading">
-          <div>
-            <div class="eyebrow">WORKSPACE</div>
-            <h1>插件板</h1>
-            <p>把常用的文本处理与网页输入操作集中在一个侧边栏。</p>
+        <section class="board-hero" aria-labelledby="boardHeroTitle">
+          <div class="board-hero-main">
+            <div class="eyebrow">TOOLORBIT / EXTENSION ECOSYSTEM</div>
+            <h1 id="boardHeroTitle">ONE PANEL.<br><span>INFINITE</span><br>WORKFLOWS.</h1>
+            <p>把浏览器采集、网页交互、自动化执行与站点工具整合进一个控制面板。一个入口，管理全部扩展能力。</p>
+            <div class="hero-actions">
+              <button id="boardOpenManager" class="primary-button" type="button">打开插件管理器 <span aria-hidden="true">↗</span></button>
+              <span class="hero-meta">08 MODULES / 03 SITE INTEGRATIONS</span>
+            </div>
           </div>
+          <div class="hero-reticle" aria-hidden="true"><i></i><b></b></div>
+          <span class="hero-coordinate" aria-hidden="true">SYS.LINK / 27.26E</span>
+        </section>
+        <div class="module-heading">
+          <div>
+            <h2>MODULE DIRECTORY / 模块目录</h2>
+            <p>核心工具、站点集成与插件运行时统一管理</p>
+          </div>
+          <span class="module-count">08 REGISTERED MODULES · LOCAL EXECUTION</span>
         </div>
-
         <div id="pluginCards" class="plugin-grid"></div>
-
         <div class="architecture-note">
           <div class="note-icon">＋</div>
           <div>
-            <strong>可扩展插件架构</strong>
-            <p>每个功能作为独立插件模块注册。后续可以继续加入批量文本处理、格式转换、网页表单助手等插件。</p>
+            <strong>LOCAL-FIRST PLUGIN ECOSYSTEM</strong>
+            <p>本地运行、按需授权、声明式插件包与统一 SDK。扩展能力由宿主统一管理。</p>
           </div>
         </div>
       </section>
@@ -664,9 +681,10 @@ const pong = await messaging.send("browser-automation", "ping");</pre>
     </main>
 
     <footer class="footer">
-      <span>LINK BATCH PLUGIN BOARD</span>
-      <span>V1.8.0</span>
+      <span>TOOLORBIT / BROWSER EXTENSION ECOSYSTEM</span>
+      <span>V1.8.1</span>
     </footer>
+    </div>
   </div>
   <script type="module" src="sidepanel.js"></script>
 </body>

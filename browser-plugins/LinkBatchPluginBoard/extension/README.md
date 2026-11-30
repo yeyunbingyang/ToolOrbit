@@ -1,6 +1,15 @@
-# Link Batch Plugin Board V1.8
+# ToolOrbit Browser Extension V1.8.1
 
-Chrome Manifest V3 extension. V1.8 folds the project's three standalone browser extensions into the shared side panel while keeping V1.7 package manager, V1.6 Plugin SDK and V1.5 Browser Automation Engine.
+Chrome Manifest V3 extension. The unified ToolOrbit side panel brings the plugin board, package manager, Plugin SDK, browser automation engine and site integrations into one local-first control surface.
+
+## V1.8.1 — HUXLEY Interface
+
+- Rebranded the side panel from Link Batch Plugin Board to ToolOrbit Browser Extension without changing the extension ID or plugin IDs.
+- Added a vertical ToolOrbit brand rail, HUXLEY-inspired industrial hero, bundled local reference artwork, HUD targeting marks and module directory metadata.
+- Applied the cool blue-black / signal-red visual system across the plugin board, manager, batch processor, visual interaction engine, browser console, workflow canvas and site-integration views.
+- Added responsive compact-side-panel rules and reduced-motion support.
+- Preserved existing plugin runtime, package validation, optional host permissions, local services, content scripts and browser API message contracts.
+- Bumped the extension version to 1.8.1.
 
 ## V1.8 — Site Integrations
 

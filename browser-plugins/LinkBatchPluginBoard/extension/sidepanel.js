@@ -55,10 +55,13 @@ function renderPluginBoard() {
     package: true,
     status: "本地插件包"
   }));
+  let moduleIndex = 0;
   for (const plugin of [...pluginRegistry, ...importedCards]) {
+    moduleIndex += 1;
     const runtimeInfo = plugin.system ? null : pluginRuntime.getPlugin(plugin.id);
     const card = document.createElement("button");
     card.className = `plugin-card${plugin.system ? " system-card" : ""}${runtimeInfo && !runtimeInfo.enabled ? " plugin-disabled" : ""}`;
+    card.dataset.module = `${plugin.system ? "SYS" : String(plugin.category || "TOOLS").toUpperCase()} / ${String(moduleIndex).padStart(3, "0")}`;
     card.type = "button";
 
     const icon = document.createElement("span");
@@ -83,7 +86,7 @@ function renderPluginBoard() {
     content.append(title, desc, tag);
     const arrow = document.createElement("span");
     arrow.className = "plugin-card-arrow";
-    arrow.textContent = "›";
+    arrow.textContent = "↗";
     card.append(icon, content, arrow);
     card.addEventListener("click", () => {
       if (plugin.system) openPluginManager();
@@ -1122,6 +1125,7 @@ function clearBaOutput() {
 }
 
 
+$("boardOpenManager")?.addEventListener("click", openPluginManager);
 $("pluginManagerBack").addEventListener("click", showBoard);
 $("pluginHostBack").addEventListener("click", showBoard);
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## V1.8.1 — HUXLEY Interface
+
+- Rebranded the Chrome side panel as ToolOrbit Browser Extension while preserving the existing extension key, ID, plugin IDs and runtime interfaces.
+- Added the vertical ToolOrbit brand rail, HUXLEY-inspired hero artwork, HUD reticle, technical labels and module directory codes.
+- Reworked shared surfaces, typography, buttons, form controls, plugin cards, package review, browser console and workflow canvas into the cool industrial HUXLEY design system.
+- Bundled the supplied visual reference as a compressed local WebP asset; no remote image request is required.
+- Added compact-width responsive styling and reduced-motion support.
+- Kept all existing V1.8 site integrations, local service routing and user-approved host permissions unchanged.
+
 ## V1.8.0 — Site Integrations
 
 - Added three site-integration modules to the shared side panel: 网页采集, 原帖连看 and SupJav 标签过滤.
