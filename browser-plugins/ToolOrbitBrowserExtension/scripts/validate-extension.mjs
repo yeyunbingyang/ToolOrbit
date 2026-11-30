@@ -137,13 +137,20 @@ check("CSS local URL assets exist", () => {
   for (const reference of references) assertInsideExtension(reference, "CSS url()");
 });
 
-check("Ice Blue tokens and pixel-flower button texture are present", () => {
-  assert.match(css, /--navy:\s*#144372/i);
-  assert.match(css, /--blue:\s*#2d87e4/i);
-  assert.match(css, /--ice:\s*#ecf6ff/i);
-  assert.match(css, /data:image\/png;base64,/i);
-  assert.match(css, /@keyframes\s+toolorbit-ripple/i);
+check("Revaprasetya button texture and two-layer feedback are wired", () => {
+  assert.match(html, /id="boardOpenManager" class="primary-button is-featured"/);
+  assert.match(html, /class="button-texture"/);
+  assert.match(html, /class="button-flower"/);
+  assert.match(css, /\.primary-button::before,\.primary-button::after/);
+  assert.match(css, /overflow:visible!important/);
+  assert.match(css, /@keyframes\s+toolorbit-button-ripple/);
+  assert.match(css, /@keyframes\s+toolorbit-button-ripple-press/);
+  assert.match(css, /opacity:\.2/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/i);
+  assert.match(js, /PRIMARY_BUTTON_SELECTOR/);
+  for (const event of ["pointerdown", "pointerup", "pointercancel", "pointerleave", "lostpointercapture", "keydown", "keyup", "animationend"]) {
+    assert.ok(js.includes('"' + event + '"'), "missing button feedback event: " + event);
+  }
 });
 
 check("No remote or inline JavaScript is embedded in side panel HTML", () => {
