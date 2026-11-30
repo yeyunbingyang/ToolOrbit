@@ -46,6 +46,20 @@ jobs:
           test "$count" -gt 0
           echo "Checked $count JavaScript files."
 
+      - name: Run existing extension smoke tests
+        shell: bash
+        run: |
+          extension_dir="browser-plugins/LinkBatchPluginBoard/extension"
+          count=0
+          for test_file in "$extension_dir"/tests/*.smoke.mjs; do
+            test -f "$test_file"
+            echo "Running $test_file"
+            node "$test_file"
+            count=$((count + 1))
+          done
+          test "$count" -eq 4
+          echo "Passed $count extension smoke test suites."
+
       - name: Build distributable ZIP
         shell: bash
         run: |
