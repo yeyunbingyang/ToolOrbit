@@ -1,3 +1,13 @@
+## V1.9.1 — Button interaction repair (Impeccable Animate / Polish / Harden)
+
+- 按原始 `reva-button-lab.html` 拆分真实图层：像素花朵纹理独立于两层涟漪，不再把纹理与 ripple 混用同一个伪元素。
+- 修复上一版 `overflow:hidden` 裁切涟漪的问题；双层扩散环现在从按钮边界向外扩张。
+- 恢复参考交互节奏：鼠标悬停亮蓝与双层光环；按下触发独立的两层涟漪；释放立即结束按压底色，但涟漪继续播放至完成。
+- 补齐触屏、键盘 Space / Enter、pointercancel、pointerleave、lostpointercapture、窗口失焦和 disabled 状态。
+- 尊重 `prefers-reduced-motion`：保留颜色状态反馈，关闭扩散动画。
+- 花朵纹理只放在首页主 CTA，其他主按钮保持更克制的双层反馈，避免所有按钮重复装饰。
+- 不引入 WebGL、第三方动效库或远程资源；保留 Manifest V3、扩展 ID、权限、插件 ID、消息协议和数据结构。
+
 ## V1.9.0 — Ice Blue / Revaprasetya-inspired visual replacement
 
 - 将浏览器扩展从 HUXLEY 红黑工业 HUD 完整切换为白底、海军蓝、亮蓝与冰蓝面板的清爽视觉体系。
