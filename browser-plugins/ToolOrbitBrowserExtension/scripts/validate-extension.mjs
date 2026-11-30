@@ -151,5 +151,16 @@ check("Hero call-to-action has a JavaScript event binding", () => {
   assert.match(js, /\$\(["']boardOpenManager["']\)\?\.addEventListener\(["']click["'],\s*openPluginManager\)/);
 });
 
+
+check("Board layout adapts to the available content width", () => {
+  assert.match(css, /#boardView\s*\{[^}]*max-width:\s*1120px/s);
+  assert.match(css, /container-name:\s*board/);
+  assert.match(css, /@container\s+board\s*\(min-width:\s*820px\)/);
+  assert.match(css, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /#boardView\s+\.plugin-card\.system-card\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/s);
+  assert.match(html, /一个入口。<br><span>整合全部工具能力。<\/span>/);
+  assert.doesNotMatch(html, /TOOLORBIT \/ 浏览器扩展生态/);
+});
+
 console.log("\n" + checks.length + " checks passed; " + failures.length + " failed.");
 if (failures.length) process.exitCode = 1;

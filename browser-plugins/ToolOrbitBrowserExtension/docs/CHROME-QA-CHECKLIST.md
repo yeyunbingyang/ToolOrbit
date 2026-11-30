@@ -1,13 +1,13 @@
 # ToolOrbit Browser Extension — Chrome QA Checklist
 
-> 本清单用于 V1.8.2 HUXLEY 中文可读性优化 界面改造后的真实 Chrome 回归。自动化 CI 只能覆盖静态资源、清单和 JavaScript 语法；以下浏览器交互必须在真实 Chrome 中人工验证。
+> 本清单用于 V1.8.3 HUXLEY 首页排版优化后的真实 Chrome 回归。自动化 CI 只能覆盖静态资源、清单和 JavaScript 语法；以下浏览器交互必须在真实 Chrome 中人工验证。
 
 ## 1. 测试环境
 
 - Chrome 版本：116 或更新版本
 - 加载方式：打开 chrome://extensions，开启开发者模式并加载已解压的扩展程序
-- 加载目录：browser-plugins/browser-plugins/ToolOrbitBrowserExtension/extension/
-- 建议窗口：桌面浏览器，侧栏分别调整至约 320px、360px、400px、480px
+- 加载目录：browser-plugins/ToolOrbitBrowserExtension/extension/
+- 建议窗口：桌面宽屏 1205px / 1440px；侧栏分别调整至约 320px、360px、400px、430px、480px
 - 测试前：备份当前扩展目录与需要保留的插件包；不要先卸载原扩展
 
 ## 2. 页面与布局
@@ -23,6 +23,11 @@
 | UI-07 | 窄侧栏 | 320px / 360px 下无横向溢出 | 待测 |
 | UI-08 | 页面滚动 | 页面内容可滚动，顶部栏与品牌轨道保持预期位置 | 待测 |
 | UI-09 | 返回操作 | 各插件页面返回后恢复插件板 | 待测 |
+| UI-10 | 桌面宽屏 | 1205px / 1440px 下首页内容最大宽度约 1120px，模块目录采用两列布局 | 待测 |
+| UI-11 | 系统入口层级 | 宽屏下插件管理器卡片跨列展示，其他模块按两列排列 | 待测 |
+| UI-12 | 容器断点 | 可用宽度低于 820px 时自动回退单列，不挤压卡片正文 | 待测 |
+| UI-13 | 最后一项模块 | 宽屏下奇数尾项跨列展示，不留下不完整的半行布局 | 待测 |
+| UI-14 | 窄侧栏排版 | 320px / 360px / 430px 下 Hero、卡片说明与状态标签不重叠 | 待测 |
 
 ## 2.1 中文命名与可读性
 

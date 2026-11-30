@@ -958,3 +958,310 @@ body { font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Segoe UI"
  .plugin-card-desc { font-size:11.5px; }
  .plugin-tag { font-size:9.5px; }
 }
+
+
+/* V1.8.3 — Impeccable layout refinement / board surface only */
+#boardView {
+  width: 100%;
+  max-width: 1120px;
+  container-name: board;
+  container-type: inline-size;
+}
+
+#boardView .board-hero {
+  display: flex;
+  align-items: center;
+  min-height: 236px;
+  margin: 0 0 24px;
+}
+
+#boardView .board-hero-main {
+  max-width: 560px;
+  padding: 24px 28px;
+}
+
+#boardView .board-hero h1 {
+  max-width: 11em;
+  margin: 0 0 13px;
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  font-size: clamp(34px, 4.1cqw, 46px);
+  line-height: 1.12;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#boardView .board-hero p {
+  max-width: 54ch;
+  color: #c8d2d9;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+#boardView .hero-actions {
+  gap: 10px 16px;
+  margin-top: 18px;
+}
+
+#boardView .hero-actions .primary-button {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 11px;
+}
+
+#boardView .hero-meta {
+  color: #aebbc4;
+  font-size: 9px;
+  letter-spacing: .06em;
+}
+
+#boardView .hero-reticle {
+  right: 12%;
+  width: 176px;
+}
+
+#boardView .module-heading {
+  align-items: flex-end;
+  gap: 16px;
+  margin: 0 0 14px;
+}
+
+#boardView .module-heading h2 {
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: .02em;
+}
+
+#boardView .module-heading p {
+  margin-top: 6px;
+  color: #b7c3cc;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+#boardView .module-count {
+  color: #b7c3cc;
+  font-size: 10px;
+  letter-spacing: .04em;
+}
+
+#boardView .plugin-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+#boardView .plugin-card {
+  min-height: 132px;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 17px 44px 16px 16px;
+}
+
+#boardView .plugin-card:before {
+  top: 14px;
+  right: 15px;
+  font-size: 9px;
+}
+
+#boardView .plugin-card:after {
+  width: 46px;
+  height: 46px;
+}
+
+#boardView .plugin-icon {
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
+}
+
+#boardView .plugin-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 2px;
+}
+
+#boardView .plugin-card-title {
+  max-width: calc(100% - 54px);
+  color: #f0f4f7;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+#boardView .plugin-card-desc {
+  max-width: 60ch;
+  margin-top: 6px;
+  color: #c0cbd3;
+  font-size: 12.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+#boardView .plugin-tag {
+  margin-top: 10px;
+  padding: 4px 7px;
+  color: #d0d9df;
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: .02em;
+}
+
+#boardView .plugin-card-arrow {
+  right: 15px;
+  bottom: 13px;
+  font-size: 18px;
+}
+
+#boardView .plugin-card.system-card {
+  min-height: 112px;
+  align-items: center;
+  background: linear-gradient(110deg, rgba(25, 37, 48, .98), rgba(11, 17, 23, .98)),
+    radial-gradient(circle at 100% 100%, rgba(239, 53, 36, .12), transparent 42%);
+}
+
+#boardView .plugin-card.system-card .plugin-icon {
+  width: 40px;
+  height: 40px;
+  color: #c0cbd3;
+  border-color: #56616b;
+  background: rgba(210, 222, 232, .035);
+}
+
+#boardView .architecture-note {
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px 16px;
+}
+
+#boardView .note-icon {
+  width: 28px;
+  height: 28px;
+}
+
+#boardView .architecture-note strong {
+  color: #e0e7ec;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+#boardView .architecture-note p {
+  color: #b3c0c9;
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+
+@container board (min-width: 820px) {
+  #boardView .plugin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  #boardView .plugin-card.system-card {
+    grid-column: 1 / -1;
+  }
+
+  #boardView .plugin-card:not(.system-card) {
+    min-height: 136px;
+  }
+
+  #boardView .plugin-card:not(.system-card):last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container board (max-width: 819px) {
+  #boardView .plugin-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  #boardView .plugin-card {
+    min-height: 112px;
+    padding: 14px 38px 14px 13px;
+    gap: 11px;
+  }
+
+  #boardView .plugin-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
+
+  #boardView .plugin-card-title {
+    font-size: 14px;
+  }
+
+  #boardView .plugin-card-desc {
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  #boardView .plugin-tag {
+    margin-top: 8px;
+    font-size: 9.5px;
+  }
+
+  #boardView .plugin-card.system-card {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 430px) {
+  #boardView .board-hero {
+    min-height: 210px;
+    margin-bottom: 20px;
+  }
+
+  #boardView .board-hero-main {
+    max-width: 310px;
+    padding: 18px 14px 16px;
+  }
+
+  #boardView .board-hero h1 {
+    font-size: 30px;
+    line-height: 1.1;
+  }
+
+  #boardView .board-hero p {
+    max-width: 34ch;
+    font-size: 11px;
+  }
+
+  #boardView .hero-reticle {
+    right: -30px;
+    width: 112px;
+    opacity: .48;
+  }
+
+  #boardView .module-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  #boardView .module-count {
+    text-align: left;
+  }
+
+  #boardView .plugin-card {
+    min-height: 0;
+    padding: 13px 34px 13px 11px;
+    gap: 10px;
+  }
+
+  #boardView .plugin-icon {
+    width: 29px;
+    height: 29px;
+  }
+
+  #boardView .plugin-card-title {
+    font-size: 13px;
+  }
+
+  #boardView .plugin-card-desc {
+    font-size: 11px;
+  }
+
+  #boardView .plugin-tag {
+    font-size: 9px;
+  }
+}
