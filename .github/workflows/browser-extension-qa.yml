@@ -5,14 +5,20 @@ on:
     paths:
       - "browser-plugins/ToolOrbitBrowserExtension/extension/**"
       - "browser-plugins/ToolOrbitBrowserExtension/scripts/**"
+      - "browser-plugins/ToolOrbitBrowserExtension/docs/**"
+      - "browser-plugins/ToolOrbitBrowserExtension/README.md"
       - ".github/workflows/browser-extension-qa.yml"
+      - ".github/workflows/browser-extension-release.yml"
   push:
     branches:
       - main
     paths:
       - "browser-plugins/ToolOrbitBrowserExtension/extension/**"
       - "browser-plugins/ToolOrbitBrowserExtension/scripts/**"
+      - "browser-plugins/ToolOrbitBrowserExtension/docs/**"
+      - "browser-plugins/ToolOrbitBrowserExtension/README.md"
       - ".github/workflows/browser-extension-qa.yml"
+      - ".github/workflows/browser-extension-release.yml"
 
 permissions:
   contents: read
@@ -75,4 +81,4 @@ jobs:
           name: ToolOrbit-Browser-Extension
           path: ToolOrbit_Browser_Extension.zip
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
