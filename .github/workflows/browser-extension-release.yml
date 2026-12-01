@@ -108,7 +108,8 @@ jobs:
           version="${{ steps.release.outputs.version }}"
           archive="$GITHUB_WORKSPACE/ToolOrbit-Browser-Extension-V$version.zip"
           (cd "$extension_dir" && zip -qr "$archive" .)
-          sha256sum "$archive" > "$archive.sha256"
+          archive_name="$(basename "$archive")"
+          (cd "$GITHUB_WORKSPACE" && sha256sum "$archive_name" > "$archive_name.sha256")
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
           echo "checksum=$archive.sha256" >> "$GITHUB_OUTPUT"
 
