@@ -14,7 +14,7 @@ ToolOrbitBrowserExtension/
 
 ## V1.9.1 正式构建
 
-- 当前稳定版本：**V1.9.1**（Chrome Manifest V3，最低 Chrome 116）。
+- main 当前版本：**V1.9.1**（Chrome Manifest V3，最低 Chrome 116）。
 - 源码基线：main · f91acdd4afe8ba2ed3bc2ac1a6523ba652389b4b。
 - [GitHub Actions 构建记录](https://github.com/yeyunbingyang/ToolOrbit/actions/workflows/browser-extension-qa.yml)。
 - [GitHub Releases 下载页](https://github.com/yeyunbingyang/ToolOrbit/releases)；正式发布完成后，下载 Release Assets 中的 ZIP。
