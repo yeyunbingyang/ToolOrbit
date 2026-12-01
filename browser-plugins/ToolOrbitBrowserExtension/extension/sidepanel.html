@@ -116,7 +116,15 @@
             <div><h2>02 / 已注册插件</h2><p>可启用、停用或打开插件。停用状态会在下次启动后保留。</p></div>
             <span id="pmPluginCount" class="count-pill">0 个插件</span>
           </div>
-          <div id="pmPluginList" class="pm-plugin-list"><div class="ve-empty">正在读取插件……</div></div>
+          <div class="pm-workbench-layout">
+            <nav id="pmPluginNav" class="pm-workbench-nav" aria-label="插件导航">
+              <div class="ve-empty">正在读取插件……</div>
+            </nav>
+            <section id="pmPluginDetail" class="pm-workbench-detail" aria-live="polite">
+              <div class="ve-empty">正在读取插件详情……</div>
+            </section>
+          </div>
+          <div id="pmPluginList" class="pm-plugin-list hidden" aria-hidden="true"></div>
         </section>
 
         <section class="section-card" id="pmPackageManagerSection">
