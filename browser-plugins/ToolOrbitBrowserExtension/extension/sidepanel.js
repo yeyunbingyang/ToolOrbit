@@ -932,74 +932,122 @@ function pmNode(tag, className, value) {
   return node;
 }
 
+function pmStatusTone(status) {
+  if (status === "active") return "good";
+  if (status === "disabled") return "off";
+  if (status === "error") return "error";
+  return "blue";
+}
+
 function pmRenderPluginDetail(plugin) {
   const host = $("pmPluginDetail");
   if (!host || !plugin) return;
   host.replaceChildren();
 
+  const card = pmNode("article", "pm-detail-card");
   const head = pmNode("header", "pm-detail-head");
   const intro = pmNode("div", "pm-detail-intro");
   intro.append(
-    pmNode("div", "pm-detail-eyebrow mono", `TOOLORBIT / PLUGINS / ${plugin.id}`),
+    pmNode("div", "pm-detail-eyebrow mono", "TOOLORBIT / PLUGINS / " + plugin.id),
     pmNode("h3", "pm-detail-title", getPluginDisplayName(plugin)),
     pmNode("p", "pm-detail-description", plugin.description || "暂无插件说明。")
   );
-  head.append(intro, pmNode("span", `pm-detail-status ${plugin.status}`, pmStatusLabel(plugin.status)));
-  host.appendChild(head);
+  const aside = pmNode("div", "pm-detail-head-aside");
+  aside.append(
+    pmNode("span", "pm-detail-tag " + pmStatusTone(plugin.status), pmStatusLabel(plugin.status)),
+    pmNode("strong", "mono", "V" + (plugin.version || "—"))
+  );
+  head.append(intro, aside);
+  card.appendChild(head);
 
   const facts = pmNode("div", "pm-detail-facts");
   [
     ["VERSION", plugin.version || "未知"],
-    ["CATEGORY", getPluginCategoryLabel(plugin.category)],
-    ["STATUS", pmStatusLabel(plugin.status)],
-    ["PLUGIN ID", plugin.id]
+    ["TYPE", getPluginCategoryLabel(plugin.category)],
+    ["STATE", pmStatusLabel(plugin.status)],
+    ["GROUP", plugin.system ? "系统模块" : getPluginCategoryLabel(plugin.category)]
   ].forEach(([label, value]) => {
     const fact = pmNode("div", "pm-detail-fact");
     fact.append(pmNode("small", "mono", label), pmNode("strong", "", value));
     facts.appendChild(fact);
   });
-  host.appendChild(facts);
+  card.appendChild(facts);
 
-  const capabilitySection = pmNode("section", "pm-detail-section");
-  capabilitySection.appendChild(pmNode("h4", "", "能力与权限"));
+  const capabilities = pmNode("section", "pm-detail-block");
+  const capTitle = pmNode("div", "pm-detail-block-title");
+  capTitle.append(pmNode("h4", "", "能力"), pmNode("span", "mono", "CAPABILITIES"));
+  capabilities.appendChild(capTitle);
   const chips = pmNode("div", "pm-detail-chips");
-  const capabilities = getPluginCapabilityLabels(plugin.capabilities);
-  (capabilities.length ? capabilities : ["未声明独立能力"]).forEach((item) => {
-    chips.appendChild(pmNode("span", "pm-detail-chip", item));
+  const labels = getPluginCapabilityLabels(plugin.capabilities);
+  (labels.length ? labels : ["未声明独立能力"]).forEach((label) => {
+    chips.appendChild(pmNode("span", "pm-detail-tag blue", label));
   });
-  capabilitySection.appendChild(chips);
-  host.appendChild(capabilitySection);
+  capabilities.append(chips);
+  card.appendChild(capabilities);
 
-  const notes = pmNode("section", "pm-detail-section");
-  notes.appendChild(pmNode("h4", "", "运行信息"));
+  const notes = pmNode("section", "pm-detail-block");
+  const noteTitle = pmNode("div", "pm-detail-block-title");
+  noteTitle.append(pmNode("h4", "", "运行说明"), pmNode("span", "mono", "NOTES"));
+  notes.append(noteTitle);
   notes.appendChild(pmNode("p", "pm-detail-note", plugin.error
-    ? `运行异常：${plugin.error}`
-    : (plugin.description || "该插件由 ToolOrbit 插件运行时统一管理。")));
-  host.appendChild(notes);
+    ? "运行异常：" + plugin.error
+    : (plugin.description || "由 ToolOrbit 本地运行时统一管理。")));
+  card.appendChild(notes);
+
+  const identity = pmNode("section", "pm-detail-block");
+  const identityTitle = pmNode("div", "pm-detail-block-title");
+  identityTitle.append(pmNode("h4", "", "插件标识"), pmNode("span", "mono", "PLUGIN KEY"));
+  identity.appendChild(identityTitle);
+  const keyRow = pmNode("div", "pm-detail-key");
+  keyRow.append(pmNode("strong", "mono", plugin.id), pmNode("span", "", "用于插件注册、生命周期管理与消息路由"));
+  const copy = pmNode("button", "pm-copy-button", "复制标识");
+  copy.type = "button";
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(plugin.id);
+      copy.textContent = "已复制";
+    } catch {
+      copy.textContent = "复制失败";
+    }
+    window.setTimeout(() => { copy.textContent = "复制标识"; }, 1400);
+  });
+  keyRow.appendChild(copy);
+  identity.appendChild(keyRow);
+  card.appendChild(identity);
 
   const actions = pmNode("div", "pm-detail-actions");
-  const toggle = pmNode("button", plugin.enabled ? "secondary-button" : "primary-button", plugin.enabled ? "停用插件" : "启用插件");
-  toggle.type = "button";
-  toggle.disabled = plugin.status === "activating" || plugin.status === "deactivating";
-  toggle.addEventListener("click", async () => {
+  const label = pmNode("label", "pm-switch-row", "启用插件");
+  const switchWrap = pmNode("span", "pm-switch");
+  const toggle = document.createElement("input");
+  toggle.type = "checkbox";
+  toggle.checked = !!plugin.enabled;
+  toggle.disabled = !!plugin.system || plugin.status === "activating" || plugin.status === "deactivating";
+  toggle.setAttribute("aria-label", "启用或停用 " + getPluginDisplayName(plugin));
+  const track = document.createElement("span");
+  switchWrap.append(toggle, track);
+  label.appendChild(switchWrap);
+  toggle.addEventListener("change", async () => {
     toggle.disabled = true;
     try {
-      if (plugin.enabled) await pluginRuntime.disable(plugin.id);
-      else await pluginRuntime.enable(plugin.id);
-      setPmRuntimeStatus(`${getPluginDisplayName(plugin)} 已${plugin.enabled ? "停用" : "启用"}。`);
+      if (toggle.checked) await pluginRuntime.enable(plugin.id);
+      else await pluginRuntime.disable(plugin.id);
+      setPmRuntimeStatus(getPluginDisplayName(plugin) + (toggle.checked ? " 已启用。" : " 已停用。"));
       renderPluginManager();
     } catch (error) {
       setPmRuntimeStatus(error.message, true);
       renderPluginManager();
     }
   });
-  const open = pmNode("button", "primary-button", "打开插件 ↗");
+  actions.append(label);
+  const hint = pmNode("span", "pm-detail-hint", plugin.system ? "系统入口不可停用" : "插件状态由本地运行时实时提供");
+  actions.appendChild(hint);
+  const open = pmNode("button", "primary-button pm-open-plugin", "打开插件 ↗");
   open.type = "button";
   open.disabled = !plugin.enabled || plugin.status === "activating" || plugin.status === "deactivating";
   open.addEventListener("click", () => openPlugin(plugin.id));
-  actions.append(toggle, open);
-  actions.appendChild(pmNode("span", "pm-detail-hint", "状态由本地插件运行时提供"));
-  host.appendChild(actions);
+  actions.appendChild(open);
+  card.appendChild(actions);
+  host.appendChild(card);
 }
 
 function renderPluginManager() {
@@ -1012,39 +1060,55 @@ function renderPluginManager() {
   $("pmEnabled").textContent = String(enabled);
   $("pmActive").textContent = String(active);
   $("pmErrors").textContent = String(errors);
-  $("pmPluginCount").textContent = `${plugins.length} 个插件`;
+  $("pmPluginCount").textContent = String(plugins.length).padStart(2, "0") + " 个插件";
 
   const nav = $("pmPluginNav");
   if (!nav) return;
   nav.replaceChildren();
   const navHead = pmNode("div", "pm-workbench-nav-head");
-  navHead.append(pmNode("strong", "", "已注册插件"), pmNode("span", "mono", `${String(plugins.length).padStart(2, "0")} ITEMS`));
+  navHead.append(pmNode("strong", "", "插件"), pmNode("span", "mono", String(plugins.length).padStart(2, "0") + " / REGISTERED"));
   nav.appendChild(navHead);
 
-  const categories = new Map();
+  const groupOrder = ["system", "browser", "automation", "content", "other"];
+  const groupLabels = {
+    system: "PLUGIN & RUNTIME",
+    browser: "BROWSER & AUTOMATION",
+    automation: "WORKFLOW",
+    content: "CONTENT TOOLS",
+    other: "GENERAL TOOLS"
+  };
+  const grouped = new Map();
   for (const plugin of plugins) {
-    const key = plugin.category || "other";
-    if (!categories.has(key)) categories.set(key, []);
-    categories.get(key).push(plugin);
+    const key = plugin.system ? "system" : (plugin.category || "other");
+    const normalized = ["system", "browser", "automation", "content"].includes(key) ? key : "other";
+    if (!grouped.has(normalized)) grouped.set(normalized, []);
+    grouped.get(normalized).push(plugin);
   }
-  for (const [category, members] of categories) {
+
+  for (const groupKey of groupOrder) {
+    const members = grouped.get(groupKey);
+    if (!members || !members.length) continue;
     const group = pmNode("section", "pm-workbench-nav-group");
-    group.appendChild(pmNode("div", "pm-workbench-nav-label mono", getPluginCategoryLabel(category).toUpperCase()));
-    for (const plugin of members) {
+    group.appendChild(pmNode("div", "pm-workbench-nav-label mono", groupLabels[groupKey]));
+    members.forEach((plugin) => {
       const item = pmNode("button", "pm-workbench-nav-item");
       item.type = "button";
       item.classList.toggle("is-active", plugin.id === pmSelectedPluginId);
-      const icon = pmNode("span", "pm-workbench-nav-icon", plugin.icon || "◈");
+      item.setAttribute("aria-current", plugin.id === pmSelectedPluginId ? "page" : "false");
+      const no = pmNode("span", "pm-workbench-nav-no mono", String(plugins.indexOf(plugin) + 1).padStart(2, "0"));
       const copy = pmNode("span", "pm-workbench-nav-copy");
-      copy.append(pmNode("strong", "", getPluginDisplayName(plugin)), pmNode("small", "mono", `V${plugin.version || "—"} · ${pmStatusLabel(plugin.status)}`));
-      const dot = pmNode("i", `pm-workbench-nav-dot ${plugin.status}`);
-      item.append(icon, copy, dot);
+      copy.append(
+        pmNode("strong", "", getPluginDisplayName(plugin)),
+        pmNode("small", "mono", "V" + (plugin.version || "—") + " · " + getPluginCategoryLabel(plugin.category))
+      );
+      const dot = pmNode("i", "pm-workbench-nav-dot " + pmStatusTone(plugin.status));
+      item.append(no, copy, dot);
       item.addEventListener("click", () => {
         pmSelectedPluginId = plugin.id;
         renderPluginManager();
       });
       group.appendChild(item);
-    }
+    });
     nav.appendChild(group);
   }
 
