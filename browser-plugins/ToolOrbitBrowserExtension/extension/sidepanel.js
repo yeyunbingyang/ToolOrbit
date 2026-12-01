@@ -6,6 +6,99 @@ import { builtinPlugins } from "./plugins/builtin/index.js";
 import { parseAndGroup, paginate } from "./plugins/ed2k-batch.js";
 
 const $ = (id) => document.getElementById(id);
+
+ 
+// Impeccable animate: shared primary-button feedback for mouse, touch and keyboard.
+// The pressed fill is released immediately; the two ripple rings finish independently.
+const PRIMARY_BUTTON_SELECTOR = "button.primary-button";
+let activePrimaryButton = null;
+let activePointerId = null;
+
+function resolvePrimaryButton(target) {
+  const element = target instanceof Element ? target : target?.parentElement;
+  return element?.closest(PRIMARY_BUTTON_SELECTOR) || null;
+}
+
+function startPrimaryButtonFeedback(button) {
+  if (!button || button.disabled) return;
+  if (activePrimaryButton && activePrimaryButton !== button) {
+    activePrimaryButton.classList.remove("is-pressed");
+  }
+  activePrimaryButton = button;
+  button.classList.add("is-pressed");
+  if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    button.classList.remove("is-rippling");
+    void button.offsetWidth;
+    button.classList.add("is-rippling");
+  }
+}
+
+function releasePrimaryButtonFeedback(button = activePrimaryButton) {
+  if (!button) return;
+  button.classList.remove("is-pressed");
+  if (activePrimaryButton === button) activePrimaryButton = null;
+}
+
+document.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+  const button = resolvePrimaryButton(event.target);
+  if (!button) return;
+  activePointerId = event.pointerId;
+  startPrimaryButtonFeedback(button);
+}, true);
+
+document.addEventListener("pointerup", (event) => {
+  if (activePointerId !== event.pointerId) return;
+  releasePrimaryButtonFeedback();
+  activePointerId = null;
+}, true);
+
+document.addEventListener("pointercancel", (event) => {
+  if (activePointerId !== event.pointerId) return;
+  releasePrimaryButtonFeedback();
+  activePointerId = null;
+}, true);
+
+document.addEventListener("pointerleave", (event) => {
+  if (event.target === activePrimaryButton) releasePrimaryButtonFeedback();
+}, true);
+
+document.addEventListener("lostpointercapture", (event) => {
+  if (event.target === activePrimaryButton) {
+    releasePrimaryButtonFeedback();
+    activePointerId = null;
+  }
+}, true);
+
+document.addEventListener("keydown", (event) => {
+  if (event.repeat || (event.key !== " " && event.key !== "Enter")) return;
+  const button = resolvePrimaryButton(event.target);
+  if (button) startPrimaryButtonFeedback(button);
+}, true);
+
+document.addEventListener("keyup", (event) => {
+  if (event.key !== " " && event.key !== "Enter") return;
+  if (event.target === activePrimaryButton) releasePrimaryButtonFeedback();
+}, true);
+
+document.addEventListener("blur", (event) => {
+  if (event.target === activePrimaryButton) releasePrimaryButtonFeedback();
+}, true);
+
+window.addEventListener("blur", () => {
+  releasePrimaryButtonFeedback();
+  activePointerId = null;
+});
+
+document.addEventListener("animationend", (event) => {
+  if (event.target instanceof HTMLButtonElement
+    && event.target.matches(PRIMARY_BUTTON_SELECTOR)
+    && event.pseudoElement === "::after"
+    && event.animationName === "toolorbit-button-ripple-press") {
+    event.target.classList.remove("is-rippling");
+  }
+}, true);
+
 const browserAutomation = new BrowserAutomationAPI(chrome);
 const packageManager = new PluginPackageManager(chrome.storage.local);
 const packageState = { installed: [], pending: null };
@@ -72,6 +165,76 @@ function getPluginCapabilityLabels(capabilities) {
   return (capabilities || []).map((capability) => PM_CAPABILITY_LABELS[capability] || capability);
 }
 
+const BOARD_CATEGORY_LABELS = Object.freeze({
+  system: "系统工具",
+  browser: "浏览器工具",
+  automation: "自动化工具",
+  content: "内容工具",
+  tools: "通用工具"
+});
+const BOARD_PLUGIN_CATEGORIES = Object.freeze({
+  "browser-automation": "browser",
+  "workflow-builder": "automation",
+  "visual-engine": "browser",
+  "ed2k-batch": "tools",
+  "website-capture": "content",
+  "reading-connect": "content",
+  "supjav-filter": "content"
+});
+const pluginBoardSearchState = { category: "__all__" };
+
+function normalizeBoardSearch(value) {
+  return String(value ?? "").normalize("NFKC").toLocaleLowerCase("zh-CN").trim();
+}
+
+function getBoardCategory(plugin) {
+  if (plugin.system) return "system";
+  const declared = String(plugin.category || "").toLowerCase();
+  if (["browser", "automation", "content", "tools"].includes(declared)) return declared;
+  return BOARD_PLUGIN_CATEGORIES[plugin.id] || "tools";
+}
+
+function applyPluginBoardFilters() {
+  const host = $("pluginCards");
+  if (!host) return;
+
+  const query = normalizeBoardSearch($("pluginSearch")?.value || "");
+  const terms = query.split(/\s+/).filter(Boolean);
+  const cards = [...host.querySelectorAll(".plugin-card")];
+  let visible = 0;
+
+  for (const card of cards) {
+    const categoryMatches = pluginBoardSearchState.category === "__all__"
+      || card.dataset.category === pluginBoardSearchState.category;
+    const queryMatches = terms.every((term) => (card.dataset.search || "").includes(term));
+    const matches = categoryMatches && queryMatches;
+    card.hidden = !matches;
+    if (matches) visible += 1;
+  }
+
+  const total = cards.length;
+  const hasFilter = !!query || pluginBoardSearchState.category !== "__all__";
+  $("boardView").classList.toggle("is-searching", hasFilter);
+  host.classList.toggle("has-single-result", hasFilter && visible === 1);
+  $("moduleCount").textContent = hasFilter
+    ? `显示 ${visible} / ${total} 个模块`
+    : `${String(total).padStart(2, "0")} 个模块 · 本地运行`;
+
+  $("pluginSearchClear").hidden = !query;
+  const empty = $("pluginSearchEmpty");
+  empty.hidden = visible > 0;
+  $("pluginSearchEmptyTitle").textContent = query ? "没有找到匹配模块" : "当前分类暂无模块";
+  $("pluginSearchEmptyDescription").textContent = query
+    ? `没有找到“${query}”相关模块。试试名称、功能关键词或分类。`
+    : "当前分类还没有可显示的模块。";
+
+  $("pluginCategoryFilters").querySelectorAll("[data-plugin-filter]").forEach((button) => {
+    const active = button.dataset.pluginFilter === pluginBoardSearchState.category;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
 function renderPluginBoard() {
   const host = $("pluginCards");
   if (!host) return;
@@ -87,8 +250,22 @@ function renderPluginBoard() {
     moduleIndex += 1;
     const runtimeInfo = plugin.system ? null : pluginRuntime.getPlugin(plugin.id);
     const card = document.createElement("button");
+    const category = getBoardCategory(plugin);
+    const categoryLabel = BOARD_CATEGORY_LABELS[category];
+    const displayName = getPluginDisplayName(plugin);
+    const versionText = plugin.version || runtimeInfo?.version || "";
+    const statusText = plugin.system
+      ? plugin.status
+      : runtimeInfo?.status === "active" ? "运行中" : runtimeInfo?.enabled ? "已启用" : "已停用";
     card.className = `plugin-card${plugin.system ? " system-card" : ""}${runtimeInfo && !runtimeInfo.enabled ? " plugin-disabled" : ""}`;
-    card.dataset.module = `${plugin.system ? "系统工具" : getPluginCategoryLabel(plugin.category)} / ${String(moduleIndex).padStart(3, "0")}`;
+    card.dataset.module = `${categoryLabel} / ${String(moduleIndex).padStart(3, "0")}`;
+    card.dataset.category = category;
+    card.dataset.search = normalizeBoardSearch([
+      displayName, plugin.name, plugin.id, plugin.description, categoryLabel,
+      versionText, statusText, plugin.status,
+      ...(Array.isArray(plugin.capabilities) ? plugin.capabilities : []),
+      ...(Array.isArray(plugin.tags) ? plugin.tags : [])
+    ].filter(Boolean).join(" "));
     card.type = "button";
 
     const icon = document.createElement("span");
@@ -108,7 +285,7 @@ function renderPluginBoard() {
 
     const tag = document.createElement("span");
     tag.className = "plugin-tag";
-    tag.textContent = plugin.system ? plugin.status : `${plugin.version || runtimeInfo?.version || ""} · ${runtimeInfo?.status === "active" ? "运行中" : runtimeInfo?.enabled ? "已启用" : "已停用"}`;
+    tag.textContent = plugin.system ? plugin.status : `${versionText} · ${statusText}`;
 
     content.append(title, desc, tag);
     const arrow = document.createElement("span");
@@ -122,6 +299,7 @@ function renderPluginBoard() {
     });
     host.appendChild(card);
   }
+  applyPluginBoardFilters();
 }
 
 function showPluginView(pluginId) {
@@ -1164,6 +1342,51 @@ function clearBaOutput() {
 
 
 $("boardOpenManager")?.addEventListener("click", openPluginManager);
+$("pluginSearch")?.addEventListener("input", applyPluginBoardFilters);
+$("pluginSearchClear")?.addEventListener("click", () => {
+  $("pluginSearch").value = "";
+  applyPluginBoardFilters();
+  $("pluginSearch").focus();
+});
+$("pluginSearchReset")?.addEventListener("click", () => {
+  $("pluginSearch").value = "";
+  pluginBoardSearchState.category = "__all__";
+  applyPluginBoardFilters();
+  $("pluginSearch").focus();
+});
+$("pluginCategoryFilters")?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-plugin-filter]");
+  if (!button) return;
+  pluginBoardSearchState.category = button.dataset.pluginFilter;
+  applyPluginBoardFilters();
+});
+document.addEventListener("keydown", (event) => {
+  if ($("boardView").classList.contains("hidden")) return;
+  const search = $("pluginSearch");
+  const target = event.target;
+  const isTyping = target instanceof HTMLElement
+    && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    search.focus();
+    search.select();
+    return;
+  }
+  if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey && !isTyping) {
+    event.preventDefault();
+    search.focus();
+    return;
+  }
+  if (event.key === "Escape" && document.activeElement === search) {
+    if (search.value) {
+      search.value = "";
+      applyPluginBoardFilters();
+    } else {
+      search.blur();
+    }
+  }
+});
 $("pluginManagerBack").addEventListener("click", showBoard);
 $("pluginHostBack").addEventListener("click", showBoard);
 

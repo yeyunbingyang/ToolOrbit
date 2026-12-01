@@ -110,7 +110,9 @@ check("Side-panel HTML IDs are unique", () => {
 
 check("Core ToolOrbit views and controls exist", () => {
   const requiredIds = [
-    "boardView", "boardOpenManager", "pluginCards",
+    "boardView", "boardOpenManager", "pluginCards", "pluginSearch",
+    "pluginSearchClear", "pluginCategoryFilters", "moduleCount",
+    "pluginSearchEmpty", "pluginSearchReset",
     "pluginManagerView", "pluginHostView", "browserView",
     "workflowView", "engineView"
   ];
@@ -135,9 +137,20 @@ check("CSS local URL assets exist", () => {
   for (const reference of references) assertInsideExtension(reference, "CSS url()");
 });
 
-check("HUXLEY hero artwork is bundled locally", () => {
-  assert.ok(existsSync(path.join(extensionDir, "assets", "huxley-hero.webp")));
-  assert.match(css, /url\(["']?assets\/huxley-hero\.webp["']?\)/);
+check("Revaprasetya button texture and two-layer feedback are wired", () => {
+  assert.match(html, /id="boardOpenManager" class="primary-button is-featured"/);
+  assert.match(html, /class="button-texture"/);
+  assert.match(html, /class="button-flower"/);
+  assert.match(css, /\.primary-button::before,\.primary-button::after/);
+  assert.match(css, /overflow:visible!important/);
+  assert.match(css, /@keyframes\s+toolorbit-button-ripple/);
+  assert.match(css, /@keyframes\s+toolorbit-button-ripple-press/);
+  assert.match(css, /opacity:\.2/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/i);
+  assert.match(js, /PRIMARY_BUTTON_SELECTOR/);
+  for (const event of ["pointerdown", "pointerup", "pointercancel", "pointerleave", "lostpointercapture", "keydown", "keyup", "animationend"]) {
+    assert.ok(js.includes('"' + event + '"'), "missing button feedback event: " + event);
+  }
 });
 
 check("No remote or inline JavaScript is embedded in side panel HTML", () => {
@@ -149,6 +162,38 @@ check("No remote or inline JavaScript is embedded in side panel HTML", () => {
 
 check("Hero call-to-action has a JavaScript event binding", () => {
   assert.match(js, /\$\(["']boardOpenManager["']\)\?\.addEventListener\(["']click["'],\s*openPluginManager\)/);
+});
+
+
+check("Board layout adapts to the available content width", () => {
+  assert.match(css, /#boardView\s*\{[^}]*max-width:\s*1120px/s);
+  assert.match(css, /container-name:\s*board/);
+  assert.match(css, /@container\s+board\s*\(min-width:\s*820px\)/);
+  assert.match(css, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /#boardView\s+\.plugin-card\.system-card\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/s);
+  assert.match(html, /一个入口。<br><span>整合全部工具能力。<\/span>/);
+  assert.doesNotMatch(html, /<div class="eyebrow">TOOLORBIT \/ 浏览器扩展生态<\/div>/);
+});
+
+
+check("Plugin board quick search and category filters are available", () => {
+  assert.match(html, /id="pluginSearch"[^>]*type="search"/);
+  assert.match(html, /data-plugin-filter="__all__"/);
+  assert.match(html, /data-plugin-filter="system"/);
+  assert.match(html, /data-plugin-filter="browser"/);
+  assert.match(html, /data-plugin-filter="automation"/);
+  assert.match(html, /data-plugin-filter="content"/);
+  assert.match(html, /data-plugin-filter="tools"/);
+  assert.match(html, /id="pluginSearchEmpty"/);
+  assert.ok(js.includes("function applyPluginBoardFilters()"));
+  assert.ok(js.includes('classList.toggle("is-searching", hasFilter)'));
+  assert.ok(js.includes('classList.toggle("has-single-result", hasFilter && visible === 1)'));
+  assert.ok(css.includes("#boardView.is-searching .board-hero"));
+  assert.ok(css.includes("#boardView .plugin-grid.has-single-result"));
+  assert.ok(js.includes('event.key.toLowerCase() === "k"'));
+  assert.ok(js.includes('event.key === "/"'));
+  assert.ok(css.includes("#boardView .module-search:focus-within"));
+  assert.ok(css.includes("#boardView .plugin-card[hidden]"));
 });
 
 console.log("\n" + checks.length + " checks passed; " + failures.length + " failed.");
