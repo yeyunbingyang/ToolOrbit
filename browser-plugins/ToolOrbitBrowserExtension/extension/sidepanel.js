@@ -923,6 +923,85 @@ function pmStatusLabel(status) {
   })[status] || status;
 }
 
+let pmSelectedPluginId = "plugin-manager";
+
+function pmNode(tag, className, value) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (value !== undefined && value !== null) node.textContent = String(value);
+  return node;
+}
+
+function pmRenderPluginDetail(plugin) {
+  const host = $("pmPluginDetail");
+  if (!host || !plugin) return;
+  host.replaceChildren();
+
+  const head = pmNode("header", "pm-detail-head");
+  const intro = pmNode("div", "pm-detail-intro");
+  intro.append(
+    pmNode("div", "pm-detail-eyebrow mono", `TOOLORBIT / PLUGINS / ${plugin.id}`),
+    pmNode("h3", "pm-detail-title", getPluginDisplayName(plugin)),
+    pmNode("p", "pm-detail-description", plugin.description || "暂无插件说明。")
+  );
+  head.append(intro, pmNode("span", `pm-detail-status ${plugin.status}`, pmStatusLabel(plugin.status)));
+  host.appendChild(head);
+
+  const facts = pmNode("div", "pm-detail-facts");
+  [
+    ["VERSION", plugin.version || "未知"],
+    ["CATEGORY", getPluginCategoryLabel(plugin.category)],
+    ["STATUS", pmStatusLabel(plugin.status)],
+    ["PLUGIN ID", plugin.id]
+  ].forEach(([label, value]) => {
+    const fact = pmNode("div", "pm-detail-fact");
+    fact.append(pmNode("small", "mono", label), pmNode("strong", "", value));
+    facts.appendChild(fact);
+  });
+  host.appendChild(facts);
+
+  const capabilitySection = pmNode("section", "pm-detail-section");
+  capabilitySection.appendChild(pmNode("h4", "", "能力与权限"));
+  const chips = pmNode("div", "pm-detail-chips");
+  const capabilities = getPluginCapabilityLabels(plugin.capabilities);
+  (capabilities.length ? capabilities : ["未声明独立能力"]).forEach((item) => {
+    chips.appendChild(pmNode("span", "pm-detail-chip", item));
+  });
+  capabilitySection.appendChild(chips);
+  host.appendChild(capabilitySection);
+
+  const notes = pmNode("section", "pm-detail-section");
+  notes.appendChild(pmNode("h4", "", "运行信息"));
+  notes.appendChild(pmNode("p", "pm-detail-note", plugin.error
+    ? `运行异常：${plugin.error}`
+    : (plugin.description || "该插件由 ToolOrbit 插件运行时统一管理。")));
+  host.appendChild(notes);
+
+  const actions = pmNode("div", "pm-detail-actions");
+  const toggle = pmNode("button", plugin.enabled ? "secondary-button" : "primary-button", plugin.enabled ? "停用插件" : "启用插件");
+  toggle.type = "button";
+  toggle.disabled = plugin.status === "activating" || plugin.status === "deactivating";
+  toggle.addEventListener("click", async () => {
+    toggle.disabled = true;
+    try {
+      if (plugin.enabled) await pluginRuntime.disable(plugin.id);
+      else await pluginRuntime.enable(plugin.id);
+      setPmRuntimeStatus(`${getPluginDisplayName(plugin)} 已${plugin.enabled ? "停用" : "启用"}。`);
+      renderPluginManager();
+    } catch (error) {
+      setPmRuntimeStatus(error.message, true);
+      renderPluginManager();
+    }
+  });
+  const open = pmNode("button", "primary-button", "打开插件 ↗");
+  open.type = "button";
+  open.disabled = !plugin.enabled || plugin.status === "activating" || plugin.status === "deactivating";
+  open.addEventListener("click", () => openPlugin(plugin.id));
+  actions.append(toggle, open);
+  actions.appendChild(pmNode("span", "pm-detail-hint", "状态由本地插件运行时提供"));
+  host.appendChild(actions);
+}
+
 function renderPluginManager() {
   renderPackageManager();
   const plugins = pluginRuntime.list();
@@ -935,77 +1014,51 @@ function renderPluginManager() {
   $("pmErrors").textContent = String(errors);
   $("pmPluginCount").textContent = `${plugins.length} 个插件`;
 
-  const host = $("pmPluginList");
-  if (!host) return;
-  host.replaceChildren();
-  for (const plugin of plugins) {
-    const row = document.createElement("div");
-    row.className = "pm-plugin-row";
-    const main = document.createElement("div");
-    main.className = "pm-plugin-main";
-    const icon = document.createElement("div");
-    icon.className = "pm-plugin-icon";
-    icon.textContent = plugin.icon;
-    const copy = document.createElement("div");
-    copy.className = "pm-plugin-copy";
-    const name = document.createElement("div");
-    name.className = "pm-plugin-name";
-    name.textContent = getPluginDisplayName(plugin);
-    const meta = document.createElement("div");
-    meta.className = "pm-plugin-meta";
-    const metaItems = [
-      `编号：${plugin.id}`,
-      `版本：${plugin.version || "未知"}`,
-      `分类：${getPluginCategoryLabel(plugin.category)}`,
-      `权限：${getPluginCapabilityLabels(plugin.capabilities).join("、") || "无"}`
-    ];
-    for (const itemText of metaItems) {
-      const chip = document.createElement("span");
-      chip.className = "pm-meta-chip";
-      chip.textContent = itemText;
-      meta.appendChild(chip);
-    }
-    const status = document.createElement("span");
-    status.className = `pm-status ${plugin.status}`;
-    status.textContent = pmStatusLabel(plugin.status);
-    const desc = document.createElement("div");
-    desc.className = "pm-plugin-desc";
-    desc.textContent = plugin.description;
-    copy.append(name, meta, status, desc);
-    if (plugin.error) {
-      const error = document.createElement("div");
-      error.className = "pm-plugin-error";
-      error.textContent = `错误：${plugin.error}`;
-      copy.appendChild(error);
-    }
-    main.append(icon, copy);
+  const nav = $("pmPluginNav");
+  if (!nav) return;
+  nav.replaceChildren();
+  const navHead = pmNode("div", "pm-workbench-nav-head");
+  navHead.append(pmNode("strong", "", "已注册插件"), pmNode("span", "mono", `${String(plugins.length).padStart(2, "0")} ITEMS`));
+  nav.appendChild(navHead);
 
-    const actions = document.createElement("div");
-    actions.className = "pm-plugin-actions";
-    const open = document.createElement("button");
-    open.type = "button";
-    open.className = "primary";
-    open.textContent = "打开";
-    open.disabled = !plugin.enabled || plugin.status === "activating" || plugin.status === "deactivating";
-    open.addEventListener("click", () => openPlugin(plugin.id));
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.textContent = plugin.enabled ? "停用" : "启用";
-    toggle.disabled = plugin.status === "activating" || plugin.status === "deactivating";
-    toggle.addEventListener("click", async () => {
-      try {
-        if (plugin.enabled) await pluginRuntime.disable(plugin.id);
-        else await pluginRuntime.enable(plugin.id);
-        renderPluginManager();
-        setPmRuntimeStatus(`${getPluginDisplayName(plugin)} 已${plugin.enabled ? "停用" : "启用"}。`);
-      } catch (error) {
-        setPmRuntimeStatus(error.message, true);
-      }
-    });
-    actions.append(open, toggle);
-    row.append(main, actions);
-    host.appendChild(row);
+  const categories = new Map();
+  for (const plugin of plugins) {
+    const key = plugin.category || "other";
+    if (!categories.has(key)) categories.set(key, []);
+    categories.get(key).push(plugin);
   }
+  for (const [category, members] of categories) {
+    const group = pmNode("section", "pm-workbench-nav-group");
+    group.appendChild(pmNode("div", "pm-workbench-nav-label mono", getPluginCategoryLabel(category).toUpperCase()));
+    for (const plugin of members) {
+      const item = pmNode("button", "pm-workbench-nav-item");
+      item.type = "button";
+      item.classList.toggle("is-active", plugin.id === pmSelectedPluginId);
+      const icon = pmNode("span", "pm-workbench-nav-icon", plugin.icon || "◈");
+      const copy = pmNode("span", "pm-workbench-nav-copy");
+      copy.append(pmNode("strong", "", getPluginDisplayName(plugin)), pmNode("small", "mono", `V${plugin.version || "—"} · ${pmStatusLabel(plugin.status)}`));
+      const dot = pmNode("i", `pm-workbench-nav-dot ${plugin.status}`);
+      item.append(icon, copy, dot);
+      item.addEventListener("click", () => {
+        pmSelectedPluginId = plugin.id;
+        renderPluginManager();
+      });
+      group.appendChild(item);
+    }
+    nav.appendChild(group);
+  }
+
+  const selected = plugins.find((plugin) => plugin.id === pmSelectedPluginId)
+    || plugins.find((plugin) => plugin.id === "plugin-manager")
+    || plugins[0];
+  if (selected) {
+    pmSelectedPluginId = selected.id;
+    pmRenderPluginDetail(selected);
+  } else {
+    $("pmPluginDetail").replaceChildren(pmNode("div", "ve-empty", "尚未注册插件。"));
+  }
+  const legacyHost = $("pmPluginList");
+  if (legacyHost) legacyHost.replaceChildren();
 }
 
 function appendPluginRuntimeLog(event) {
