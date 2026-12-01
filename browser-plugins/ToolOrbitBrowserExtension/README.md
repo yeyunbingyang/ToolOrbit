@@ -12,6 +12,16 @@ ToolOrbitBrowserExtension/
 └── scripts/         # 扩展验证与构建辅助脚本
 ```
 
+## V1.9.1 正式构建
+
+- main 当前版本：**V1.9.1**（Chrome Manifest V3，最低 Chrome 116）。
+- 源码基线：main · f91acdd4afe8ba2ed3bc2ac1a6523ba652389b4b。
+- [GitHub Actions 构建记录](https://github.com/yeyunbingyang/ToolOrbit/actions/workflows/browser-extension-qa.yml)。
+- [GitHub Releases 下载页](https://github.com/yeyunbingyang/ToolOrbit/releases)；正式发布完成后，下载 Release Assets 中的 ZIP。
+- [V1.9.1 发布说明](./docs/发布说明-V1.9.1.md)。
+
+从 GitHub Actions 下载构建产物时，先解压 Artifact 外层 ZIP，取得其中的扩展 ZIP，再解压扩展 ZIP，选择直接包含 manifest.json 的目录加载。正式 Release Asset 是单层扩展 ZIP。
+
 ## 安装与更新
 
 1. 打开 Chrome 的 `chrome://extensions`。
@@ -24,6 +34,7 @@ ToolOrbitBrowserExtension/
 ## 文档
 
 - [使用手册](./docs/使用手册.md)
+- [V1.9.1 发布说明](./docs/发布说明-V1.9.1.md)
 - [子插件接入手册](./docs/子插件接入手册.md)
 - [Ice Blue 界面设计规范](./docs/UI-DESIGN-ICE-BLUE.md)
 - [历史 HUXLEY 界面规范](./docs/UI-DESIGN-HUXLEY.md)

@@ -150,14 +150,41 @@ Hover highlight and click-to-lock element selection, DOM inspection, CSS locator
 
 Retained as an independent plugin: parse links, group filenames, paginate, copy batches and paste into a selected webpage input.
 
-## Install / update
+## 安装与更新
 
-1. Extract the ZIP.
-2. Open `chrome://extensions`.
-3. Enable Developer mode.
-4. Click **Load unpacked** and select the `browser-plugins/ToolOrbitBrowserExtension/extension/` folder.
-5. For an existing unpacked extension, back up the old folder, replace source files and click Reload. Keep the same extension folder/ID to preserve local storage. The package manager stores imported package manifests and version history in extension local storage.
-6. V1.8 adds one required host permission, `http://127.0.0.1/*`, for the capture and reading local services. Other website access stays optional and user-approved.
+### 正式版本
+
+- 当前版本：**V1.9.1**
+- 最低浏览器版本：Chrome 116
+- [GitHub Releases](https://github.com/yeyunbingyang/ToolOrbit/releases)
+- [GitHub Actions 构建记录](https://github.com/yeyunbingyang/ToolOrbit/actions/workflows/browser-extension-qa.yml)
+- [中文使用手册](../docs/使用手册.md)
+- [V1.9.1 发布说明](../docs/发布说明-V1.9.1.md)
+
+### 首次安装
+
+1. 下载 Release Assets 中的 ToolOrbit-Browser-Extension-V1.9.1.zip 并解压。
+2. 确认解压目录的第一层直接包含 manifest.json、sidepanel.html、background.js。
+3. 在 Chrome 地址栏打开 chrome://extensions。
+4. 开启「开发者模式」，点击「加载已解压的扩展程序」。
+5. 选择上一步的扩展目录。
+6. 在 Chrome 工具栏固定 ToolOrbit 浏览器扩展，点击图标打开侧栏。
+
+### 从旧版本升级
+
+1. 备份旧扩展目录和自建子插件 ZIP。
+2. 下载并解压新版本 ZIP 到临时目录。
+3. 关闭 ToolOrbit 侧栏，将新版本文件复制覆盖到原先已加载的扩展目录。
+4. 打开 chrome://extensions，找到 ToolOrbit，点击「重新加载」。
+5. 打开侧栏，检查版本号、插件列表和原有设置。
+
+不要先卸载旧扩展。Manifest 固定密钥用于保持扩展 ID；使用原加载目录覆盖更新可以减少本地数据和子插件设置迁移风险。
+
+### 从 GitHub Actions 下载构建产物
+
+Actions Artifact 下载后会有一层 GitHub ZIP 包装：先解压 Artifact ZIP，取得内部的 ToolOrbit_Browser_Extension.zip，再解压内部 ZIP。最终应选择直接包含 manifest.json 的目录。
+
+ToolOrbit_Browser_Extension.zip 本身是扩展安装目录的 ZIP，不是 CRX，也不是 Chrome Web Store 安装包。
 
 ## Security and limitations
 

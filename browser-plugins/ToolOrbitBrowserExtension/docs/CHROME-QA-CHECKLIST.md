@@ -28,7 +28,14 @@
 | UI-25 | 按钮动效 | hover 亮蓝、独立双层 18px 涟漪、蓝色光晕和箭头 4px 位移正常 | 待测 |
 | UI-26 | 减少动态效果 | prefers-reduced-motion 下关闭扩散环与箭头位移，但保留蓝色状态反馈和键盘焦点 | 待测 |
 | UI-27 | 表单对比度 | 输入框、下拉框、文本区在白色/冰蓝表面上清晰可读 | 待测 |
-| UI-28 | 本地资源 | 无远程字体、图片或脚本请求；本地资源正常加载 | 待测 |\n| UI-29 | 按下与释放 | pointerdown 立即变亮；pointerup 恢复底色，但两层涟漪继续播放至完成 | 待测 |\n| UI-30 | 中断手势 | pointercancel、pointerleave、lostpointercapture、元素 / 窗口 blur 后不残留按下状态 | 待测 |\n| UI-31 | 键盘操作 | Space / Enter 触发按下反馈，keyup 恢复；focus-visible 轮廓清晰 | 待测 |\n| UI-32 | 触屏操作 | 触屏 pointerdown 可触发按下反馈，不依赖 hover 状态 | 待测 |\n| UI-33 | 禁用状态 | disabled 主按钮不触发涟漪或悬停光晕 | 待测 |\n| UI-34 | 涟漪溢出 | 18px 双环不被按钮自身裁切，不推动相邻控件、不造成横向溢出 | 待测 |\n| UI-35 | 纹理覆盖范围 | 像素花朵只出现在首页主 CTA，其他主按钮保持简洁 | 待测 |
+| UI-28 | 本地资源 | 无远程字体、图片或脚本请求；本地资源正常加载 | 待测 |
+| UI-29 | 按下与释放 | pointerdown 立即变亮；pointerup 恢复底色，但两层涟漪继续播放至完成 | 待测 |
+| UI-30 | 中断手势 | pointercancel、pointerleave、lostpointercapture、元素 / 窗口 blur 后不残留按下状态 | 待测 |
+| UI-31 | 键盘操作 | Space / Enter 触发按下反馈，keyup 恢复；focus-visible 轮廓清晰 | 待测 |
+| UI-32 | 触屏操作 | 触屏 pointerdown 可触发按下反馈，不依赖 hover 状态 | 待测 |
+| UI-33 | 禁用状态 | disabled 主按钮不触发涟漪或悬停光晕 | 待测 |
+| UI-34 | 涟漪溢出 | 18px 双环不被按钮自身裁切，不推动相邻控件、不造成横向溢出 | 待测 |
+| UI-35 | 纹理覆盖范围 | 像素花朵只出现在首页主 CTA，其他主按钮保持简洁 | 待测 |
 | UI-10 | 桌面宽屏 | 1205px / 1440px 下首页内容最大宽度约 1120px，模块目录采用两列布局 | 待测 |
 | UI-11 | 系统入口层级 | 宽屏下插件管理器卡片跨列展示，其他模块按两列排列 | 待测 |
 | UI-12 | 容器断点 | 可用宽度低于 820px 时自动回退单列，不挤压卡片正文 | 待测 |
@@ -83,7 +90,9 @@
 - 重载扩展后，检查插件包、设置和站点授权状态。
 - 导入错误 ZIP、缺少依赖的包，检查诊断信息。
 - 本机服务未启动时，检查断连提示。
-- 检查 hover、focus、active、disabled、success、error 状态。\n- 真实按下主 CTA 后快速松开并移开鼠标，确认第二层涟漪仍完整播放。\n- 使用触屏、键盘 Space / Enter 和 pointercancel / lostpointercapture 路径检查按下态清理。
+- 检查 hover、focus、active、disabled、success、error 状态。
+- 真实按下主 CTA 后快速松开并移开鼠标，确认第二层涟漪仍完整播放。
+- 使用触屏、键盘 Space / Enter 和 pointercancel / lostpointercapture 路径检查按下态清理。
 - 开启系统减少动态效果选项，检查动效是否正确降级。
 - 检查浏览器控制台与扩展 Service Worker 是否有未处理异常。
 
@@ -106,4 +115,4 @@
 - [ ] 未发现新增权限、远程脚本或数据丢失问题。
 - [ ] 测试记录与截图归档。
 
-以上项目全部确认后，才将 PR 合并到 main，并发布正式安装包。
+以上项目全部确认后，才发布正式安装包。CI 自动化通过不代表真实 Chrome 人工回归已经完成。
