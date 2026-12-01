@@ -2,6 +2,15 @@ name: Publish ToolOrbit Browser Extension V1.9.1
 
 on:
   workflow_dispatch:
+    inputs:
+      chrome_qa_passed:
+        description: 已在目标 Chrome 侧栏完成人工回归并确认通过
+        required: true
+        type: choice
+        options:
+          - 'no'
+          - 'yes'
+        default: 'no'
 
 permissions:
   contents: write
@@ -15,6 +24,15 @@ jobs:
     name: Build, tag and publish V1.9.1
     runs-on: ubuntu-latest
     steps:
+      - name: Require manual Chrome QA confirmation
+        env:
+          CHROME_QA_PASSED: ${{ inputs.chrome_qa_passed }}
+        run: |
+          if [[ "$CHROME_QA_PASSED" != "yes" ]]; then
+            echo "Chrome manual QA must be completed before publishing V1.9.1."
+            exit 1
+          fi
+
       - name: Checkout main
         uses: actions/checkout@v4
         with:
