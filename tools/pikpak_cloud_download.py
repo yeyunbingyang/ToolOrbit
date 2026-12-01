@@ -32,37 +32,53 @@ CHROME_WINDOW_CLASS = "Chrome_WidgetWin_1"
 INPUT_NAME_KEY = "支持链接格式"
 WAIT_TIMEOUT_SECONDS = 20
 BATCH_SIZE = 30
-RESULT_POLL_SECONDS = 5
-RESULT_QUIET_SECONDS = 60
-RESULT_WAIT_LIMIT_SECONDS = 300
 TOOL_DIRECTORY = Path(__file__).resolve().parent
 DEFAULT_RESULT_DIRECTORY = r"H:\pikpak\dj"
-ED2K_FILE = re.compile(r"^ed2k://\|file\|([^|]+)\|([0-9]{1,20})\|[0-9a-f]{32}\|", re.IGNORECASE)
+ED2K_FILE = re.compile(r"^ed2k://\|file\|([^|]+)\|[0-9]{1,20}\|([0-9a-f]{32})\|", re.IGNORECASE)
+DOWNLOAD_COPY_SUFFIX = re.compile(r" ?\([1-9][0-9]*\)$")
 
 
-def find_incomplete_links(directory: Path, links: list[str]) -> tuple[list[str], int, int]:
-    """按文件名和大小检查 ed2k 条目，其他格式单独计数。"""
-    files: dict[str, set[int]] = {}
+def filename_keys(name: str) -> set[str]:
+    return {name.casefold(), unquote(name).casefold()}
+
+
+def filter_download_links(
+    directory: Path, links: list[str],
+) -> tuple[list[str], int, int, int]:
+    """返回待下载链接、已存在数、无法核对数和重复数。"""
+    groups: dict[tuple[bool, str], list[tuple[str, re.Match[str] | None]]] = {}
+    for link in links:
+        match = ED2K_FILE.match(link)
+        key = (True, match[2].lower()) if match else (False, link)
+        groups.setdefault(key, []).append((link, match))
+
+    files: set[str] = set()
     with os.scandir(directory) as entries:
         for entry in entries:
-            if entry.is_file():
-                files.setdefault(entry.name.casefold(), set()).add(entry.stat().st_size)
+            if not entry.is_file():
+                continue
+            for name in filename_keys(entry.name):
+                stem, extension = os.path.splitext(name)
+                files.add(name)
+                files.add(DOWNLOAD_COPY_SUFFIX.sub("", stem) + extension)
+
+    def exists(match: re.Match[str]) -> bool:
+        # 链接来源可能将普通点号写成 \.，Windows 落盘名只有点号。
+        return any(key.replace(r"\.", ".") in files for key in filename_keys(match[1]))
 
     incomplete = []
     complete = 0
     unknown = 0
-    for link in links:
-        match = ED2K_FILE.match(link)
+    for group in groups.values():
+        link, match = group[0]
         if match is None:
             unknown += 1
-            continue
-        name, size = match.groups()
-        names = {name.casefold(), unquote(name).casefold()}
-        if any(int(size) in files.get(candidate, ()) for candidate in names):
+            incomplete.append(link)
+        elif any(exists(candidate) for _, candidate in group if candidate is not None):
             complete += 1
         else:
             incomplete.append(link)
-    return incomplete, complete, unknown
+    return incomplete, complete, unknown, len(links) - len(groups)
 
 
 def list_drives() -> list[str]:
@@ -464,7 +480,6 @@ class PikPakCloudDownloadApp:
         self.root.minsize(650, 480)
         self.windows_by_label: dict[str, int] = {}
         self.is_running = False
-        self.is_checking = False
         self.stop_requested = threading.Event()
         self.devtools_connection: DevToolsConnection | None = None
         self.devtools_address_var = tk.StringVar(value="自动检测")
@@ -540,8 +555,6 @@ class PikPakCloudDownloadApp:
         action_row = ttk.Frame(container)
         action_row.pack(fill="x")
         ttk.Button(action_row, text="打开链接文件…", command=self.load_file).pack(side="left")
-        self.retry_button = ttk.Button(action_row, text="检查并补下载", command=self.check_for_retry)
-        self.retry_button.pack(side="left", padx=(8, 0))
         self.run_button = ttk.Button(action_row, text="自动添加云下载任务", command=self.start_automation)
         self.run_button.pack(side="right")
         self.stop_button = ttk.Button(action_row, text="停止后续批次", command=self.stop_automation, state="disabled")
@@ -653,83 +666,39 @@ class PikPakCloudDownloadApp:
         batches = (count + BATCH_SIZE - 1) // BATCH_SIZE
         self.summary_var.set(f"{count} 条链接 · {batches} 批 · 每批最多 {BATCH_SIZE} 条")
 
-    def check_for_retry(self) -> None:
-        if self.is_running or self.is_checking:
-            return
-        links = [line.strip() for line in self.link_text.get("1.0", "end-1c").splitlines() if line.strip()]
-        path = self.result_directory_var.get().strip()
-        if not links or not path:
-            messagebox.showerror("无法检查", "请先输入原始链接和下载结果目录。", parent=self.root)
-            return
+    def _result_directory(self) -> Path | None:
+        path = self.result_directory_var.get().strip().strip('"')
+        path = os.path.expandvars(os.path.expanduser(path))
+        return Path(path) if path else None
 
-        self.is_checking = True
-        self.retry_button.configure(state="disabled")
-        self.run_button.configure(state="disabled")
-        self.status_var.set("正在核对下载结果目录……")
-
-        def scan() -> None:
-            try:
-                pending, complete, unknown = find_incomplete_links(Path(path), links)
-            except OSError as exc:
-                error = f"无法核对目录：{exc}"
-                self.root.after(0, lambda: show_result(error))
-                return
-            summary = f"完整 {complete} 条 · 缺失或大小不符 {len(pending)} 条 · 无法核对 {unknown} 条"
-            self.root.after(0, lambda: show_result(summary, pending))
-
-        def show_result(summary: str, pending: list[str] | None = None) -> None:
-            self.is_checking = False
-            self.retry_button.configure(state="normal")
-            self.run_button.configure(state="normal")
-            self.status_var.set(summary)
-            if pending and messagebox.askyesno(
-                "补下载检查结果",
-                f"{summary}\n\n请在 PikPak 当前任务处理完后再补下载。现在准备缺失条目吗？",
-                parent=self.root,
-            ):
-                self.start_automation(pending)
-
-        threading.Thread(target=scan, daemon=True).start()
-
-    def start_automation(self, links: list[str] | None = None) -> None:
-        if self.is_running or self.is_checking:
+    def start_automation(self) -> None:
+        if self.is_running:
             return
 
         label = self.window_select.get()
         handle = self.windows_by_label.get(label)
-        if not handle and not self.devtools_connection:
-            messagebox.showerror("缺少目标窗口", "请刷新并选择一个已打开的 PikPak Chrome 窗口。")
-            return
-
-        allow_retry = links is None
-        if links is None:
-            content = self.link_text.get("1.0", "end-1c")
-            links = [line.strip() for line in content.splitlines() if line.strip()]
+        content = self.link_text.get("1.0", "end-1c")
+        links = [line.strip() for line in content.splitlines() if line.strip()]
         if not links:
             messagebox.showerror("没有链接", "请粘贴链接或先载入链接文本文件。")
             return
-        result_directory = self.result_directory_var.get().strip()
-        if not result_directory:
+        directory = self._result_directory()
+        if directory is None:
             messagebox.showerror("缺少结果目录", "请填写下载结果目录。", parent=self.root)
             return
 
         # 在界面线程读取勾选状态，工作线程只读普通属性。
         self.auto_submit = bool(self.auto_submit_var.get())
 
-        batches = [links[index:index + BATCH_SIZE] for index in range(0, len(links), BATCH_SIZE)]
-        count = len(links)
         self.is_running = True
         self.stop_requested.clear()
-        self.progress.configure(maximum=max(1, len(batches)), value=0)
         self.run_button.configure(state="disabled")
-        self.retry_button.configure(state="disabled")
         self.stop_button.configure(state="normal")
         self.devtools_button.configure(state="disabled")
-        mode = "自动提交" if self.auto_submit else "每批确认后提交"
-        self.status_var.set(f"共 {count} 条，分 {len(batches)} 批（{mode}）；先打开云下载并填写第 1 批。")
+        self.status_var.set("正在核对下载结果目录……")
         thread = threading.Thread(
-            target=self._run_and_verify,
-            args=(handle, batches, Path(result_directory), allow_retry),
+            target=self._run_submission,
+            args=(handle, links, directory),
             daemon=True,
         )
         thread.start()
@@ -760,18 +729,16 @@ class PikPakCloudDownloadApp:
         if errors:
             raise RuntimeError(f"无法复制链接到剪贴板：{errors[0]}") from errors[0]
 
-    def _request_batch_approval(self, batch_index: int, total_batches: int, count: int, retry: bool) -> bool:
+    def _request_batch_approval(self, batch_index: int, total_batches: int, count: int) -> bool:
         if self.auto_submit:
             return True
 
         result_queue: queue.Queue[bool] = queue.Queue(maxsize=1)
 
         def ask() -> None:
-            phase = "补下载" if retry else "首次提交"
-            hint = "若 PikPak 仍在处理这些任务，请选择“否”。\n\n" if retry else ""
             approved = messagebox.askyesno(
                 "确认提交本批",
-                f"{phase}第 {batch_index}/{total_batches} 批已填入，共 {count} 条。\n\n{hint}"
+                f"第 {batch_index}/{total_batches} 批已填入，共 {count} 条。\n\n"
                 "确认现在点击 PikPak“立即创建”吗？",
                 parent=self.root,
             )
@@ -824,53 +791,46 @@ class PikPakCloudDownloadApp:
         hidden = "(() => { const e=document.querySelector('.new-files-dialog .cloud-download-textarea textarea'); return !e || !(e.offsetWidth || e.offsetHeight); })()"
         self._cdp_wait(connection, hidden, "提交后云下载窗口没有关闭，已停止后续批次以避免重复提交。")
 
-    def _wait_for_results(self, directory: Path, links: list[str]) -> tuple[list[str], str] | None:
-        """等待目录同步，返回最后一次成功扫描的结果。"""
-        started = last_change = time.monotonic()
-        previous = None
-        while not self.stop_requested.is_set():
-            pending, complete, unknown = find_incomplete_links(directory, links)
-            summary = f"完整 {complete} 条 · 缺失或大小不符 {len(pending)} 条 · 无法核对 {unknown} 条"
-            now = time.monotonic()
-            if pending != previous:
-                previous, last_change = pending, now
-            self.root.after(0, lambda status=summary: self.status_var.set(f"等待目录同步 · {status}"))
-            if not pending or now - last_change >= RESULT_QUIET_SECONDS or now - started >= RESULT_WAIT_LIMIT_SECONDS:
-                return pending, summary
-            self.stop_requested.wait(RESULT_POLL_SECONDS)
-        return None
-
-    def _run_and_verify(self, handle: int | None, batches: list[list[str]], directory: Path, allow_retry: bool) -> None:
-        links = [link for batch in batches for link in batch]
+    def _run_submission(self, handle: int | None, links: list[str], directory: Path) -> None:
         try:
-            if not directory.is_dir():
-                raise OSError(f"无法访问下载结果目录 {directory}")
-            completed, message = self._run_automation(handle, batches, retry_directory=None if allow_retry else directory)
-            if completed:
-                result = self._wait_for_results(directory, links)
-                if result is not None:
-                    pending, message = result
-                    if pending and allow_retry and not self.stop_requested.is_set():
-                        retry_batches = [pending[i:i + BATCH_SIZE] for i in range(0, len(pending), BATCH_SIZE)]
-                        self.root.after(0, lambda: self.progress.configure(maximum=len(retry_batches), value=0))
-                        retried, detail = self._run_automation(handle, retry_batches, retry_directory=directory)
-                        if retried:
-                            result = self._wait_for_results(directory, links)
-                            message = f"补下载后核对 · {result[1]}" if result else "已停止补下载后的核对。"
-                        else:
-                            message = f"补下载 · {detail} 上次核对：{message}"
-                else:
-                    message = "已停止目录核对。"
+            links, complete, unknown, duplicates = filter_download_links(directory, links)
         except OSError as exc:
-            message = f"无法核对结果目录，流程已停止：{exc}"
-        self.root.after(0, lambda: self._finish(message))
+            message = f"无法读取下载结果目录：{exc}\n请确认目录存在且可读取。"
+            self.root.after(0, lambda: self._finish(message, error_title="无法读取结果目录"))
+            return
+
+        skipped = f"已跳过本地已有 {complete} 条 · 重复 {duplicates} 条"
+        if self.stop_requested.is_set():
+            self.root.after(0, lambda: self._finish("已停止提交前的目录核对。"))
+            return
+        if not links:
+            self.root.after(0, lambda: self._finish(f"没有需要提交的链接。{skipped}"))
+            return
+        if not handle and not self.devtools_connection:
+            self.root.after(0, lambda: self._finish(
+                "请刷新并选择一个已打开的 PikPak Chrome 窗口。", error_title="缺少目标窗口",
+            ))
+            return
+
+        batches = [links[index:index + BATCH_SIZE] for index in range(0, len(links), BATCH_SIZE)]
+        mode = "自动提交" if self.auto_submit else "每批确认后提交"
+        status = f"待提交 {len(links)} 条，分 {len(batches)} 批（{mode}） · {skipped}"
+        if unknown:
+            status += f" · 无法核对 {unknown} 条"
+
+        def show_batches() -> None:
+            self.progress.configure(maximum=len(batches), value=0)
+            self.status_var.set(status)
+
+        self.root.after(0, show_batches)
+        message = self._run_automation(handle, batches, directory=directory)
+        self.root.after(0, lambda: self._finish(f"{message} 提交前核对 · {skipped}"))
 
     def _run_automation(
-        self, handle: int | None, batches: list[list[str]], *, retry_directory: Path | None,
-    ) -> tuple[bool, str]:
+        self, handle: int | None, batches: list[list[str]], *, directory: Path,
+    ) -> str:
         clicked_batches = 0
         cancelled = False
-        retry = retry_directory is not None
         try:
             connection = self.devtools_connection
             window = None
@@ -882,17 +842,13 @@ class PikPakCloudDownloadApp:
                 if self.stop_requested.is_set():
                     break
 
-                if retry_directory is not None:
-                    batch, _, _ = find_incomplete_links(retry_directory, batch)
-                    if not batch:
-                        self.root.after(0, lambda current=batch_index: self.progress.configure(value=current))
-                        continue
+                batch, _, _, _ = filter_download_links(directory, batch)
 
-                while batch:
+                while batch and not self.stop_requested.is_set():
                     self.root.after(
                         0,
                         lambda current=batch_index, current_count=len(batch): self.status_var.set(
-                            f"{'补下载' if retry else '正在准备'}第 {current}/{len(batches)} 批（{current_count} 条）……"
+                            f"正在准备第 {current}/{len(batches)} 批（{current_count} 条）……"
                         ),
                     )
                     if connection:
@@ -920,13 +876,13 @@ class PikPakCloudDownloadApp:
                             enabled=True,
                         )
 
-                    if not self._request_batch_approval(batch_index, len(batches), len(batch), retry):
+                    if not self._request_batch_approval(batch_index, len(batches), len(batch)):
                         cancelled = True
                         break
-                    if self.stop_requested.is_set() or retry_directory is None:
+                    if self.stop_requested.is_set():
                         break
 
-                    pending_now, _, _ = find_incomplete_links(retry_directory, batch)
+                    pending_now, _, _, _ = filter_download_links(directory, batch)
                     if pending_now == batch:
                         break
                     # 确认期间同步完成的文件移除后，重新填写并确认余下的链接。
@@ -958,20 +914,20 @@ class PikPakCloudDownloadApp:
             elif self.stop_requested.is_set():
                 message = f"已停止后续批次。已点击创建 {clicked_batches}/{len(batches)} 批。"
             else:
-                return True, f"已处理 {len(batches)} 批，实际提交 {clicked_batches} 批。"
-            return False, message
+                message = f"已处理 {len(batches)} 批，实际提交 {clicked_batches} 批。"
+            return message
         except Exception as exc:
             message = str(exc).strip() or type(exc).__name__
-            result = f"自动化中断：已点击创建 {clicked_batches}/{len(batches)} 批。{message}"
-            return False, result
+            return f"自动化中断：已点击创建 {clicked_batches}/{len(batches)} 批。{message}"
 
-    def _finish(self, message: str) -> None:
+    def _finish(self, message: str, *, error_title: str | None = None) -> None:
         self.is_running = False
         self.run_button.configure(state="normal")
-        self.retry_button.configure(state="normal")
         self.stop_button.configure(state="disabled")
         self.devtools_button.configure(state="normal")
         self.status_var.set(message)
+        if error_title:
+            messagebox.showerror(error_title, message, parent=self.root)
 
 
 def main() -> None:
