@@ -1,0 +1,114 @@
+name: Publish ToolOrbit Browser Extension V1.9.1
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: toolorbit-browser-extension-v1.9.1-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build, tag and publish V1.9.1
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate extension
+        run: node browser-plugins/ToolOrbitBrowserExtension/scripts/validate-extension.mjs
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
+          count=0
+          while IFS= read -r -d '' file; do
+            node --check --input-type=module < "$file"
+            count=$((count + 1))
+          done < <(find "$extension_dir" -type f -name '*.js' -print0)
+          test "$count" -gt 0
+          echo "Checked $count JavaScript files."
+
+      - name: Run extension smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
+          count=0
+          for test_file in "$extension_dir"/tests/*.smoke.mjs; do
+            test -f "$test_file"
+            node "$test_file"
+            count=$((count + 1))
+          done
+          test "$count" -eq 4
+          echo "Passed $count extension smoke test suites."
+
+      - name: Create or verify version tag
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="1.9.1"
+          tag="toolorbit-browser-extension-v$version"
+          manifest_version="$(node -p "JSON.parse(require('node:fs').readFileSync('browser-plugins/ToolOrbitBrowserExtension/extension/manifest.json', 'utf8')).version")"
+          test "$manifest_version" = "$version"
+
+          release_sha="$(git rev-parse HEAD)"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            git fetch origin "refs/tags/$tag:refs/tags/$tag"
+            existing_sha="$(git rev-parse "$tag^{commit}")"
+            if [[ "$existing_sha" != "$release_sha" ]]; then
+              echo "Tag $tag already points to $existing_sha, not $release_sha."
+              exit 1
+            fi
+          else
+            git tag -a "$tag" "$release_sha" -m "ToolOrbit Browser Extension $version"
+            git push origin "$tag"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build release ZIP and checksum
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
+          version="${{ steps.release.outputs.version }}"
+          archive="$GITHUB_WORKSPACE/ToolOrbit-Browser-Extension-V$version.zip"
+          (cd "$extension_dir" && zip -qr "$archive" .)
+          sha256sum "$archive" > "$archive.sha256"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "checksum=$archive.sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${{ steps.release.outputs.tag }}"
+          title="ToolOrbit 浏览器扩展 V1.9.1"
+          notes="browser-plugins/ToolOrbitBrowserExtension/docs/发布说明-V1.9.1.md"
+          archive="${{ steps.package.outputs.archive }}"
+          checksum="${{ steps.package.outputs.checksum }}"
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$title" --notes-file "$notes"
+            gh release upload "$tag" "$archive" "$checksum" --clobber
+          else
+            gh release create "$tag" "$archive" "$checksum" --title "$title" --notes-file "$notes" --verify-tag
+          fi
