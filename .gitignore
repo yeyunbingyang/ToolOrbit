@@ -11,25 +11,26 @@ dist/
 /.impeccable/
 
 # public 随主仓库管理，private 与旧位置的插件由独立仓库管理
-/plugins/*/
-!/plugins/public/
+/plugins/
+/modules/apps/*/
+!/modules/apps/public/
 
 # 由独立仓库 yeyunbingyang/yeyunby-designforge 管理
-/plugins/public/design-yeyunby-designforge/
+/modules/apps/public/design-yeyunby-designforge/
 
 # 固定插件的本地数据、环境、缓存和凭据
-/plugins/public/**/data/
-/plugins/public/**/.runtime/
-/plugins/public/**/.dev/
-/plugins/public/**/venv*/
-/plugins/public/**/.venv/
-/plugins/public/**/__pycache__/
-/plugins/public/**/.cache/
-/plugins/public/**/.pytest_cache/
-/plugins/public/**/*.pyc
-/plugins/public/**/.env
-/plugins/public/**/.env.*
-!/plugins/public/**/.env.example
-/plugins/public/**/config.ini
-/plugins/public/**/manifest.json.bak
+/modules/apps/public/**/data/
+/modules/apps/public/**/.runtime/
+/modules/apps/public/**/.dev/
+/modules/apps/public/**/venv*/
+/modules/apps/public/**/.venv/
+/modules/apps/public/**/__pycache__/
+/modules/apps/public/**/.cache/
+/modules/apps/public/**/.pytest_cache/
+/modules/apps/public/**/*.pyc
+/modules/apps/public/**/.env
+/modules/apps/public/**/.env.*
+!/modules/apps/public/**/.env.example
+/modules/apps/public/**/config.ini
+/modules/apps/public/**/manifest.json.bak
 

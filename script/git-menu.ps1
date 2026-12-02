@@ -18,16 +18,26 @@ function Get-Repository([string]$Directory) {
 
 function Get-Inventory {
     [pscustomobject]@{ Type = '主仓库'; Path = $projectRoot; Repo = Get-Repository $projectRoot }
-    $pluginRoot = Join-Path $projectRoot 'plugins'
-    $privateRoot = Join-Path $pluginRoot 'private'
-    if (Test-Path -LiteralPath $privateRoot -PathType Container) {
-        [pscustomobject]@{ Type = '私有汇总'; Path = $privateRoot; Repo = Get-Repository $privateRoot }
+    $appsRoot = Join-Path $projectRoot 'modules/apps'
+    $legacyRoot = Join-Path $projectRoot 'plugins'
+    $privateRoot = Join-Path $appsRoot 'private'
+    $legacyPrivate = Join-Path $legacyRoot 'private'
+    foreach ($root in @($privateRoot, $legacyPrivate)) {
+        if (Test-Path -LiteralPath $root -PathType Container) {
+            [pscustomobject]@{ Type = '私有汇总'; Path = $root; Repo = Get-Repository $root }
+        }
     }
     $groups = [ordered]@{
-        '公共插件' = Join-Path $pluginRoot 'public'
-        '私有插件' = $privateRoot
-        '旧位置插件' = $pluginRoot
-        '浏览器扩展' = Join-Path $projectRoot 'browser-plugins'
+        '公共应用' = Join-Path $appsRoot 'public'
+        '私有应用' = $privateRoot
+        '旧公共应用' = Join-Path $legacyRoot 'public'
+        '旧私有应用' = $legacyPrivate
+        '旧位置插件' = $legacyRoot
+        '浏览器扩展' = Join-Path $projectRoot 'modules/browser-extensions'
+    }
+    $toolsRoot = Join-Path $projectRoot 'modules/tools'
+    if (Test-Path -LiteralPath $toolsRoot -PathType Container) {
+        [pscustomobject]@{ Type = '独立工具'; Path = $toolsRoot; Repo = Get-Repository $toolsRoot }
     }
     if ($WorkspaceRoot) { $groups['外部插件'] = Join-Path $WorkspaceRoot 'Plugins' }
     foreach ($group in $groups.Keys) {

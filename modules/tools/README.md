@@ -2,17 +2,17 @@
 
 这是一个独立的 Windows Python 小工具，通过 Windows UI Automation 操作已经打开并登录的 PikPak Chrome 页面。
 
-工具目录：`X:\ToolOrbit\tools`。界面右上区域显示实际脚本目录，并提供“打开目录”按钮。
+工具目录：`X:\ToolOrbit\modules\tools`。界面右上区域显示实际脚本目录，并提供“打开目录”按钮。
 
 ## 安装与启动
 
 需要 Python 3.10 或更高版本。首次使用时，在 ToolOrbit 仓库根目录安装依赖：
 
 ```powershell
-python -m pip install -r tools/requirements.txt
+python -m pip install -r modules/tools/requirements.txt
 ```
 
-双击 `tools\start-pikpak.bat` 打开界面。也可以在 PowerShell 中运行 `./tools/start-pikpak.bat`。
+双击 `modules\tools\start-pikpak.bat` 打开界面。也可以在 PowerShell 中运行 `./modules/tools/start-pikpak.bat`。
 
 工具支持通过 Chrome 的 `DevToolsActivePort` 连接浏览器 DevTools；也可以在 DevTools 地址框填写已启用远程调试的本机地址。连接成功后优先用 CDP 操作页面。若当前 Chrome 不允许 Python 直连，工具会显示连接失败，并可用 Windows UI Automation 操作已打开的 Chrome 窗口。
 

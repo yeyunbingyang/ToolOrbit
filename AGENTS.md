@@ -2,30 +2,32 @@
 
 ## 项目结构
 
+目录采用 `modules/apps/`、`modules/tools/`、`modules/browser-extensions/`，宿主使用 `app/`。执行目录迁移时按[目标目录规范](docs/项目结构整理.md#目标目录规范)验收。宿主继续兼容旧路径。
+
 - `app/frontend/src/` 存放 React、TypeScript 与样式，桌面端和 WebUI 共用界面。入口为 `app/frontend/src/main.tsx`，背景效果在同目录的 `effects/`，静态资源在 `app/frontend/public/`。
 - `app/backend/core/src/` 存放共用 Rust 核心。资源登记见 `catalog.rs`，进程管理见 `runner.rs`，本机网页服务见 `web.rs`。Tauri 和 CLI 入口在 `app/backend/src/`，独立 WebUI 开发后端入口在 `app/backend/core/src/bin/`。单元测试与模块同文件。
-- `plugins/` 保存插件源码和 Manifest 接入说明。根目录的 `ToolOrbit.bat` 打开综合菜单，启动、检查、安装和打包脚本统一放在 `script/`。需求和验收范围见[现行需求与路线图](docs/现行需求与路线图.md)。
+- `modules/apps/` 保存应用源码和 Manifest 接入说明。根目录的 `ToolOrbit.bat` 打开综合菜单，启动、检查、安装和打包脚本统一放在 `script/`。需求和验收范围见[现行需求与路线图](docs/现行需求与路线图.md)。
 - 规划或整理插件目录、日志、调试产物及 EXE 输出时，使用[ToolOrbit项目目录规范 Skill](.agents/skills/toolorbit-project-layout/SKILL.md)。
 - 新建自研插件和正在实施目录迁移的自研插件在插件根目录下使用 `app/` 存放应用源码、静态资源源码、依赖清单、锁文件、构建配置和测试。存量插件在单独的迁移任务中采用该布局，ToolOrbit 宿主使用 `app/frontend/` 与 `app/backend/`。交付时按[应用目录交付验收](.agents/skills/toolorbit-project-layout/references/integration.md#应用目录交付验收)检查。
 - `archive/` 保存从外部工具整理来的技能存档，按来源域分组，只做版本留档与溯源，不参与技能加载和构建。`.agents/skills/` 只放作用于本项目的技能。启用存档技能时复制到 `.agents/skills/` 或 `~/.workbuddy/skills/`，规则见[skills 存档](archive/README.md)。
 
 ## 插件 Git 管理
 
-- 固定插件统一放在 `plugins/public/<项目名>/`，直接使用主仓库 Git。根目录 `.gitignore` 仅放行该固定插件目录。
-- 私有插件放在 `plugins/private/<项目名>/`，由独立私有 Git 仓库管理。主仓库忽略 `plugins/private/`。旧位置 `plugins/<项目名>/` 仍可扫描。
-- 私有插件汇总仓库以 `plugins/private/` 为仓库根，远端为 `git@github.com:yeyunbingyang/toolorbit-plugins-private.git`（SSH）。在仓库根用 `git -C plugins/private pull` / `git -C plugins/private push`，不要在主仓库内提交私有插件。
-- 私有仓库只提交源码与配置。`data/`、`.runtime/`、`.dev/`、虚拟环境、`node_modules`、构建产物、`*.sqlite3`、日志和凭据按 `plugins/private/.gitignore` 排除，新增插件时沿用同一套规则。
+- 固定插件统一放在 `modules/apps/public/<项目名>/`，直接使用主仓库 Git。根目录 `.gitignore` 仅放行该固定插件目录。
+- 私有插件放在 `modules/apps/private/<项目名>/`，由独立私有 Git 仓库管理。主仓库忽略 `modules/apps/private/`。旧位置 `plugins/<项目名>/` 仍可扫描。
+- 私有插件汇总仓库以 `modules/apps/private/` 为仓库根，远端为 `git@github.com:yeyunbingyang/toolorbit-plugins-private.git`（SSH）。在仓库根用 `git -C modules/apps/private pull` / `git -C modules/apps/private push`，不要在主仓库内提交私有插件。
+- 私有仓库只提交源码与配置。`data/`、`.runtime/`、`.dev/`、虚拟环境、`node_modules`、构建产物、`*.sqlite3`、日志和凭据按 `modules/apps/private/.gitignore` 排除，新增插件时沿用同一套规则。
 - 纳入私有仓库的插件若已有独立 `.git`，先备份该目录再移除，避免 Git 把整个插件记录为无历史的 gitlink。
 
 ## 插件必备文档
 
-插件必备文档包括 `AGENTS.md`、`DESIGN.md`、`COMPONENTS.md`、`PRODUCT.md` 和 `PRD.md`。新建、接入或迁移目录时补齐五份文档，已接入的存量插件在下一次涉及产品定位、需求或目录迁移时补齐。按[插件必备文档](plugins/README.md#插件必备文档)核对职责、存放位置和引用，DesignForge 的文档路径例外也见该节。
+插件必备文档包括 `AGENTS.md`、`DESIGN.md`、`COMPONENTS.md`、`PRODUCT.md` 和 `PRD.md`。新建、接入或迁移目录时补齐五份文档，已接入的存量插件在下一次涉及产品定位、需求或目录迁移时补齐。按[插件必备文档](modules/apps/README.md#插件必备文档)核对职责、存放位置和引用，DesignForge 的文档路径例外也见该节。
 
 ToolOrbit 宿主的长期产品上下文见根目录 [PRODUCT.md](PRODUCT.md)，具体需求和验收以[现行需求与路线图](docs/现行需求与路线图.md)为准。
 
 ## 插件命名
 
-- 采集插件按主要内容选择小写英文前缀，见[采集方向前缀](plugins/README.md#采集方向前缀)。
+- 采集插件按主要内容选择小写英文前缀，见[采集方向前缀](modules/apps/README.md#采集方向前缀)。
 
 - 插件目录、根目录综合 BAT 的文件主名和ToolOrbit显示名统一采用 `功能方向-项目名`。功能方向用小写英文，如图片 `image`、音频 `audio`、网盘 `drive`。项目名沿用正式大小写和内部连字符，省略 `-Lab-verify` 等实验后缀。
 - 例如 `image-VisualAtlas` 的综合入口是 `image-VisualAtlas.bat`。插件改名时沿用已有内部 ID，以保留排序和运行记录。

@@ -33,7 +33,7 @@ ToolOrbit支持软件和文件夹登记、项目运行、日志、技能版本�
 
 仓库内的 `.runtime/` 保存操作日志、WebView 配置、安装锁和打包成品。验收截图、排障脚本及隔离数据放在 `.dev/tasks/`，历史验收资料放在 `.dev/archive/`。Vite 和 Cargo 继续使用各自的构建目录。
 
-随附插件放在 `plugins/public/`，随 ToolOrbit 主仓库维护。私有插件放在 `plugins/private/`，通过独立私有 Git 仓库维护。ToolOrbit 主程序可独立从源码打包。 [插件 Git 管理](plugins/README.md#git-管理)
+随附插件放在 `modules/apps/public/`，随 ToolOrbit 主仓库维护。私有插件放在 `modules/apps/private/`，通过独立私有 Git 仓库维护。ToolOrbit 主程序可独立从源码打包。 [插件 Git 管理](modules/apps/README.md#git-管理)
 
 ## 百度网盘工作台
 
@@ -68,6 +68,6 @@ WebUI 开发时选择综合菜单 [6]，待终端显示网页服务就绪后打�
 
 ## 浏览器插件
 
-`browser-PluginBoard` 是独立的 Chrome 主扩展，可在 Chrome 扩展管理页直接加载。扩展目录和手册见[浏览器插件专区](browser-plugins/README.md)。
+`browser-PluginBoard` 是独立的 Chrome 主扩展，可在 Chrome 扩展管理页直接加载。扩展目录和手册见[浏览器插件专区](modules/browser-extensions/README.md)。
 
 项目布局和根目录 Git 面板用法见 [项目结构整理](docs/项目结构整理.md)。

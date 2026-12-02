@@ -45,13 +45,13 @@ jobs:
           node-version: 22
 
       - name: Validate extension
-        run: node browser-plugins/ToolOrbitBrowserExtension/scripts/validate-extension.mjs
+        run: node modules/browser-extensions/ToolOrbitBrowserExtension/scripts/validate-extension.mjs
 
       - name: Check JavaScript syntax
         shell: bash
         run: |
           set -euo pipefail
-          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
+          extension_dir="modules/browser-extensions/ToolOrbitBrowserExtension/extension"
           count=0
           while IFS= read -r -d '' file; do
             node --check --input-type=module < "$file"
@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
+          extension_dir="modules/browser-extensions/ToolOrbitBrowserExtension/extension"
           count=0
           for test_file in "$extension_dir"/tests/*.smoke.mjs; do
             test -f "$test_file"
@@ -81,7 +81,7 @@ jobs:
           set -euo pipefail
           version="1.9.1"
           tag="toolorbit-browser-extension-v$version"
-          manifest_version="$(node -p "JSON.parse(require('node:fs').readFileSync('browser-plugins/ToolOrbitBrowserExtension/extension/manifest.json', 'utf8')).version")"
+          manifest_version="$(node -p "JSON.parse(require('node:fs').readFileSync('modules/browser-extensions/ToolOrbitBrowserExtension/extension/manifest.json', 'utf8')).version")"
           test "$manifest_version" = "$version"
 
           release_sha="$(git rev-parse HEAD)"
@@ -104,7 +104,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
+          extension_dir="modules/browser-extensions/ToolOrbitBrowserExtension/extension"
           version="${{ steps.release.outputs.version }}"
           archive="$GITHUB_WORKSPACE/ToolOrbit-Browser-Extension-V$version.zip"
           (cd "$extension_dir" && zip -qr "$archive" .)
@@ -121,7 +121,7 @@ jobs:
           set -euo pipefail
           tag="${{ steps.release.outputs.tag }}"
           title="ToolOrbit 浏览器扩展 V1.9.1"
-          notes="browser-plugins/ToolOrbitBrowserExtension/docs/发布说明-V1.9.1.md"
+          notes="modules/browser-extensions/ToolOrbitBrowserExtension/docs/发布说明-V1.9.1.md"
           archive="${{ steps.package.outputs.archive }}"
           checksum="${{ steps.package.outputs.checksum }}"
 

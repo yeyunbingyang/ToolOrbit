@@ -7,17 +7,19 @@ description: 为 ToolOrbit 插件和 myTools Windows 本机项目规划目录、
 
 先查看项目根目录、入口脚本、Manifest、构建配置和 Git 忽略规则。查清每个目录由谁读写、能否重建，以及是否承载用户数据。新建自研 ToolOrbit 插件使用根目录下的 `app/` 存放应用源码。现有插件在单独的目录迁移任务中采用新布局，平时维护沿用当前布局。ToolOrbit 宿主使用 `app/frontend/` 和 `app/backend/`。独立 myTools 项目沿用各自的源码布局。
 
-随附插件放在 `plugins/public/<项目名>/`，源码随主仓库提交。私有插件放在 `plugins/private/<项目名>/`，使用独立私有 Git 仓库。宿主扫描这两个位置，也兼容旧位置 `plugins/<项目名>/`。见[插件 Git 管理](../../../plugins/README.md#git-管理)。
+目标目录与迁移验收见[项目结构整理](../../../docs/项目结构整理.md#目标目录规范)。宿主使用 `app/`，应用、工具和浏览器扩展分别归入 `modules/apps/`、`modules/tools/` 和 `modules/browser-extensions/`。
 
-插件必备文档包括 `AGENTS.md`、`DESIGN.md`、`COMPONENTS.md`、`PRODUCT.md` 和 `PRD.md`，默认放在插件根目录。新建、接入或迁移目录时补齐五份文档，已接入的存量插件在下一次涉及产品定位、需求或目录迁移时补齐。维护时同步受影响的文档。各文件职责、最低内容和 DesignForge 的路径例外见[插件必备文档](../../../plugins/README.md#插件必备文档)。
+随附插件放在 `modules/apps/public/<项目名>/`，源码随主仓库提交。私有插件放在 `modules/apps/private/<项目名>/`，使用独立私有 Git 仓库。宿主扫描这两个位置，也兼容旧位置 `plugins/public/`、`plugins/private/` 和 `plugins/<项目名>/`。见[插件 Git 管理](../../../modules/apps/README.md#git-管理)。
 
-插件卡片使用项目根目录的 `icon.svg`、`icon.png` 或 `icon.ico`，按此顺序自动发现。建议只放一个文件，大小不超过 256 KiB。缺少图片或加载失败时使用 Manifest 的 `icon` 内置图标。见[插件卡片图标](../../../plugins/README.md#插件卡片图标)。
+插件必备文档包括 `AGENTS.md`、`DESIGN.md`、`COMPONENTS.md`、`PRODUCT.md` 和 `PRD.md`，默认放在插件根目录。新建、接入或迁移目录时补齐五份文档，已接入的存量插件在下一次涉及产品定位、需求或目录迁移时补齐。维护时同步受影响的文档。各文件职责、最低内容和 DesignForge 的路径例外见[插件必备文档](../../../modules/apps/README.md#插件必备文档)。
+
+插件卡片使用项目根目录的 `icon.svg`、`icon.png` 或 `icon.ico`，按此顺序自动发现。建议只放一个文件，大小不超过 256 KiB。缺少图片或加载失败时使用 Manifest 的 `icon` 内置图标。见[插件卡片图标](../../../modules/apps/README.md#插件卡片图标)。
 
 新建和迁移自研插件按技术栈选择[最小目录模板](references/stack-layouts.md)，按[应用目录交付验收](references/integration.md#应用目录交付验收)检查。迁移已有插件时，再按[源码目录迁移验收](references/integration.md#源码目录迁移验收)逐个验证。
 
 本机 Web 项目的界面必须提供「退出服务」按钮。侧栏布局通常放在导航最下方，顶部导航布局通常放在导航尾部。按钮通过项目已有的停止入口关闭本次运行所属的前端和后端服务，详见[退出服务与验收](references/stack-layouts.md#退出服务与验收)。
 
-创建、迁移或核对插件入口时，先读[插件脚本规范](references/plugin-scripts.md)，按需复制 [BAT 和 PowerShell 模板](assets/)，再按[接入与验收指南](references/integration.md)适配启动、环境检查、安装、综合菜单和可选的 EXE 打包。Manifest 的字段与兼容规则见[插件接入文档](../../../plugins/README.md)。
+创建、迁移或核对插件入口时，先读[插件脚本规范](references/plugin-scripts.md)，按需复制 [BAT 和 PowerShell 模板](assets/)，再按[接入与验收指南](references/integration.md)适配启动、环境检查、安装、综合菜单和可选的 EXE 打包。Manifest 的字段与兼容规则见[插件接入文档](../../../modules/apps/README.md)。
 
 项目同时提供桌面端与 WebUI 启动器时，两类启动器都属于本规范范围。创建、修改或迁移其中任一启动器时，检查并同步维护两类入口及其共用的环境检查、安装、参数转发、日志和退出码行为；分别验证桌面启动与 WebUI 启动。不得因只改了其中一个入口而遗漏另一个入口。
 

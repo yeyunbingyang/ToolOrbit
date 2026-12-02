@@ -138,4 +138,4 @@ resume-studio-v3.0.2/
     └── server.test.cjs
 ```
 
-Windows 综合入口为 [`document-ResumeStudio.bat`](./document-ResumeStudio.bat)。独立操作位于 `script/`。
+Windows 综合入口为 [`document-ResumeStudio.bat`](document-ResumeStudio.bat)。独立操作位于 `script/`。

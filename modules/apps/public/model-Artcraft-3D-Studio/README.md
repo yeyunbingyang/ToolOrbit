@@ -54,4 +54,4 @@
 
 十个可选角色来自 [Grab3D Characters & People](https://grab3d.com/models/characters/) 的独立带骨骼 GLB，并按各模型目录中的 `LICENSE.txt`、`manifest.json` 和 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 随项目分发。来源、模型页、许可和骨骼映射见 [`public/models/characters/LICENSES.md`](public/models/characters/LICENSES.md)。来源方将这组模型标注为 stylized（游戏化具象风格）及 AI-assisted；它们有完整人物网格、服装贴图和骨骼，非照片级扫描模型。现有 `public/models/avery-human-base.glb` 是未在角色目录中使用的旧素材。生成器各自的条款及模型输出使用条件由其服务提供方决定。
 
-Windows 综合入口为 [`model-Artcraft-3D-Studio.bat`](./model-Artcraft-3D-Studio.bat)。独立操作位于 `script/`。
+Windows 综合入口为 [`model-Artcraft-3D-Studio.bat`](model-Artcraft-3D-Studio.bat)。独立操作位于 `script/`。

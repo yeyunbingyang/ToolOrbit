@@ -8,11 +8,11 @@ ToolOrbit 从各插件子目录读取源码和运行插件。
 
 ## Git 管理
 
-固定插件的项目目录统一放在 `plugins/public/`，源码、Manifest 和启动脚本随 ToolOrbit 提交到同一个 Git 仓库。本地数据和运行环境按主仓库的忽略规则排除。
+固定插件的项目目录统一放在 `modules/apps/public/`，源码、Manifest 和启动脚本随 ToolOrbit 提交到同一个 Git 仓库。本地数据和运行环境按主仓库的忽略规则排除。
 
-主仓库忽略整个 `plugins/private/`。现行做法是把私有插件汇总成一个仓库：`plugins/private/` 即仓库根，远端为 `git@github.com:yeyunbingyang/toolorbit-plugins-private.git`，各插件放在其直属子目录。也可以将单个插件仓库克隆到 `plugins/private/<项目名>/`。旧位置 `plugins/<项目名>/` 仍可扫描。
+主仓库忽略整个 `modules/apps/private/`。现行做法是把私有插件汇总成一个仓库：`modules/apps/private/` 即仓库根，远端为 `git@github.com:yeyunbingyang/toolorbit-plugins-private.git`，各插件放在其直属子目录。也可以将单个插件仓库克隆到 `modules/apps/private/<项目名>/`。旧位置 `plugins/<项目名>/` 仍可扫描。
 
-私有仓库只提交源码与配置，`data/`、`.runtime/`、`.dev/`、虚拟环境、`node_modules`、构建产物、`*.sqlite3`、日志和凭据由 `plugins/private/.gitignore` 排除。
+私有仓库只提交源码与配置，`data/`、`.runtime/`、`.dev/`、虚拟环境、`node_modules`、构建产物、`*.sqlite3`、日志和凭据由 `modules/apps/private/.gitignore` 排除。
 
 公开插件以普通文件随主仓库提交。插件项目已有独立 `.git` 时，纳入主仓库或私有汇总仓库前需归档完整 Git 元数据，并在原工作目录核对仓库归属。
 
@@ -36,11 +36,11 @@ DesignForge（`design-yeyunby-designforge`）的 `AGENTS.md` 和 `PRODUCT.md` �
 
 ## 插件目录与日志
 
-新建自研插件和正在实施目录迁移的自研插件在根目录下使用 `app/` 存放应用源码、静态资源源码、依赖清单、锁文件、构建配置和测试。前后端分离时使用 `app/frontend/` 和 `app/backend/`。根目录保留 `manifest.json`、综合 BAT、卡片图标及插件文档入口，其他操作入口放在 `script/`。数据、日志和打包产物按插件根目录或宿主分配路径独立定位。存量插件在单独的迁移任务中采用该布局，ToolOrbit 宿主使用 `app/frontend/` 和 `app/backend/`。见[技术栈目录模板](../.agents/skills/toolorbit-project-layout/references/stack-layouts.md)。
+新建自研插件和正在实施目录迁移的自研插件在根目录下使用 `app/` 存放应用源码、静态资源源码、依赖清单、锁文件、构建配置和测试。前后端分离时使用 `app/frontend/` 和 `app/backend/`。根目录保留 `manifest.json`、综合 BAT、卡片图标及插件文档入口，其他操作入口放在 `script/`。数据、日志和打包产物按插件根目录或宿主分配路径独立定位。存量插件在单独的迁移任务中采用该布局，ToolOrbit 宿主使用 `app/frontend/` 和 `app/backend/`。见[技术栈目录模板](../../.agents/skills/toolorbit-project-layout/references/stack-layouts.md)。
 
-新建和迁移自研插件交付时，检查源码归属及启动、构建脚本的实际工作目录，核对 Manifest、综合 BAT 和卡片图标仍从插件根目录定位。按[应用目录交付验收](../.agents/skills/toolorbit-project-layout/references/integration.md#应用目录交付验收)和适用的[源码目录迁移验收](../.agents/skills/toolorbit-project-layout/references/integration.md#源码目录迁移验收)记录结果。
+新建和迁移自研插件交付时，检查源码归属及启动、构建脚本的实际工作目录，核对 Manifest、综合 BAT 和卡片图标仍从插件根目录定位。按[应用目录交付验收](../../.agents/skills/toolorbit-project-layout/references/integration.md#应用目录交付验收)和适用的[源码目录迁移验收](../../.agents/skills/toolorbit-project-layout/references/integration.md#源码目录迁移验收)记录结果。
 
-本机 Web 项目须在侧栏导航底部或顶部导航尾部提供「退出服务」按钮，用于停止本次运行所属的前后端服务进程。见[退出服务与验收](../.agents/skills/toolorbit-project-layout/references/stack-layouts.md#退出服务与验收)。
+本机 Web 项目须在侧栏导航底部或顶部导航尾部提供「退出服务」按钮，用于停止本次运行所属的前后端服务进程。见[退出服务与验收](../../.agents/skills/toolorbit-project-layout/references/stack-layouts.md#退出服务与验收)。
 
 插件目录、根目录综合 BAT 的文件主名和ToolOrbit显示名采用 `功能方向-项目名`。例如 `image-VisualAtlas` 和 `audio-IndexTTS`。功能方向使用小写英文，项目名沿用正式写法，改名时保留内部 ID。
 
@@ -85,7 +85,7 @@ DesignForge（`design-yeyunby-designforge`）的 `AGENTS.md` 和 `PRODUCT.md` �
 
 VisualAtlas 采用项目内 data/，同时支持通过 VISUALATLAS_DATA_DIR 显式指定其他数据目录。
 
-目录选择、迁移和验收步骤见[ToolOrbit项目目录规范 Skill](../.agents/skills/toolorbit-project-layout/SKILL.md)。Tauri、Python＋Vite、纯前端、模型插件及 Windows 打包的最小结构见[技术栈模板](../.agents/skills/toolorbit-project-layout/references/stack-layouts.md)，BAT 和 PowerShell 的模板与适配要求见[插件脚本规范](../.agents/skills/toolorbit-project-layout/references/plugin-scripts.md)。
+目录选择、迁移和验收步骤见[ToolOrbit项目目录规范 Skill](../../.agents/skills/toolorbit-project-layout/SKILL.md)。Tauri、Python＋Vite、纯前端、模型插件及 Windows 打包的最小结构见[技术栈模板](../../.agents/skills/toolorbit-project-layout/references/stack-layouts.md)，BAT 和 PowerShell 的模板与适配要求见[插件脚本规范](../../.agents/skills/toolorbit-project-layout/references/plugin-scripts.md)。
 
 ## 进程生命周期
 
@@ -94,11 +94,11 @@ VisualAtlas 采用项目内 data/，同时支持通过 VISUALATLAS_DATA_DIR 显�
 - 本机服务用作业对象（`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`）托管，外壳进程被强制结束时整棵进程树随之结束。ToolOrbit 托管已按此管理实例，插件的独立启动脚本要对齐，不能只依赖 `taskkill /T` 或 PowerShell 的 `finally`。
 - 启动前按进程归属识别本插件的运行实例及残留。自动模式发现候选端口被占用或排除时记录原因并换用备用端口。显式指定端口冲突时返回失败，保留该端口的占用进程。
 - 提供 `script/stop-webui.bat` 与同名 PS1，带 `-Port` 时只处理该端口，省略时按归属识别正在监听的实例；已有优雅退出入口的插件优先沿用退出流程。标准独立停止入口按插件作业对象结束进程树。综合菜单同时提供「停止服务」入口。
-- 公共实现放在 `script/PluginProcess.ps1` 之类的单一模块里复用。写法和验收步骤见[插件脚本规范](../.agents/skills/toolorbit-project-layout/references/plugin-scripts.md#进程生命周期)。
+- 公共实现放在 `script/PluginProcess.ps1` 之类的单一模块里复用。写法和验收步骤见[插件脚本规范](../../.agents/skills/toolorbit-project-layout/references/plugin-scripts.md#进程生命周期)。
 
 ## 扫描与配置
 
-扫描识别 `plugins/public/`、`plugins/private/`、`plugins/` 和工作区 `Plugins/` 下的直属项目。在插件页点击「扫描插件」，选择项目后打开「脚本配置」。扫描读取项目根目录和 `script`、`scripts`、`bin`、`launcher` 下的入口。预览后保存，ToolOrbit 将 `manifest.json` 写入项目根目录，更新时保留 `manifest.json.bak`。目录不可写时，可从预览下载 JSON。各扫描位置的插件 ID 必须唯一。
+扫描识别 `modules/apps/public/`、`modules/apps/private/`、旧 `plugins/`（包括公共和私有分组）和工作区 `Plugins/` 下的直属项目。在插件页点击「扫描插件」，选择项目后打开「脚本配置」。扫描读取项目根目录和 `script`、`scripts`、`bin`、`launcher` 下的入口。预览后保存，ToolOrbit 将 `manifest.json` 写入项目根目录，更新时保留 `manifest.json.bak`。目录不可写时，可从预览下载 JSON。新旧扫描位置同 ID 时优先使用新目录。同一代目录中的重复 ID 会提示冲突。
 
 ### 插件卡片图标
 
@@ -186,9 +186,9 @@ GPT-SoVITS、IndexTTS、Qwen3-TTS 和 VisualAtlas 均提供「打开」与「浏
 
 新版入口使用根目录的 `<功能方向>-<项目名>.bat`、`script/menu.ps1`，以及 `script/` 下的 `start` 或 `start-webui`、`check-env`、`install-env` BAT/PS1 文件对。ToolOrbit通过内置配置或 Manifest 绑定这些入口。无 Manifest 的普通项目仍可使用旧版按前缀识别的脚本布局。检查和安装入口应能在无人值守环境运行。
 
-ToolOrbit 插件必须提供可在工作区内打开的本机 WebUI。入口页必须支持桌面端子 WebView 和网页端 iframe。网页端需兼容正式版的 1421 端口和开发版从 1422 起自动选用的端口。响应头配置及验收步骤见[内嵌打开验收](../.agents/skills/toolorbit-project-layout/references/integration.md#内嵌打开验收)。
+ToolOrbit 插件必须提供可在工作区内打开的本机 WebUI。入口页必须支持桌面端子 WebView 和网页端 iframe。网页端需兼容正式版的 1421 端口和开发版从 1422 起自动选用的端口。响应头配置及验收步骤见[内嵌打开验收](../../.agents/skills/toolorbit-project-layout/references/integration.md#内嵌打开验收)。
 
-在 28700–28779 登记唯一的项目默认端口，28780–28799 是共用备用池。打开窗口时预检，真正启动时复检。托管入口按收到的 `{host}` 和 `{port}` 绑定，页面、API 来源校验及停止入口统一使用实际地址。已有 Manifest 可省略 `web.port`，旧区间声明按自动分配处理。带辅助端口的插件登记完整端口组。 [托管端口验收](../.agents/skills/toolorbit-project-layout/references/integration.md#托管端口验收)
+在 28700–28779 登记唯一的项目默认端口，28780–28799 是共用备用池。打开窗口时预检，真正启动时复检。托管入口按收到的 `{host}` 和 `{port}` 绑定，页面、API 来源校验及停止入口统一使用实际地址。已有 Manifest 可省略 `web.port`，旧区间声明按自动分配处理。带辅助端口的插件登记完整端口组。 [托管端口验收](../../.agents/skills/toolorbit-project-layout/references/integration.md#托管端口验收)
 
 | 端口 | 插件 |
 | --- | --- |

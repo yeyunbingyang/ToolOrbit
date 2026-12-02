@@ -19,7 +19,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 try:
     from pywinauto import Desktop
 except ImportError as exc:
-    raise SystemExit("缺少依赖，请先运行：python -m pip install -r tools/requirements.txt") from exc
+    raise SystemExit("缺少依赖，请先运行：python -m pip install -r modules/tools/requirements.txt") from exc
 
 try:
     import websocket

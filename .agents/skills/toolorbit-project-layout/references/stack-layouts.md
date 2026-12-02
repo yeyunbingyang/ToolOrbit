@@ -15,7 +15,7 @@
 └── AGENTS.md、DESIGN.md、COMPONENTS.md、PRODUCT.md、PRD.md
 ```
 
-数据、运行和调试目录按需创建。文档路径按[插件必备文档](../../../../plugins/README.md#插件必备文档)执行。
+数据、运行和调试目录按需创建。文档路径按[插件必备文档](../../../../modules/apps/README.md#插件必备文档)执行。
 
 ## 小型单体工具或服务
 

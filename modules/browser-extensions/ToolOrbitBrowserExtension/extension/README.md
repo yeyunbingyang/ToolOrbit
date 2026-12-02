@@ -70,7 +70,7 @@
 - Package import rejects executable JavaScript, HTML, nested files, remote code and unsupported archive entries.
 - ZIP packages are not publisher-signed; the displayed hash is an integrity fingerprint, not proof of publisher identity.
 
-See [`PLUGIN_PACKAGE_FORMAT.md`](./PLUGIN_PACKAGE_FORMAT.md).
+See [`PLUGIN_PACKAGE_FORMAT.md`](PLUGIN_PACKAGE_FORMAT.md).
 
 ## V1.6 — Plugin SDK & Runtime
 
@@ -85,7 +85,7 @@ See [`PLUGIN_PACKAGE_FORMAT.md`](./PLUGIN_PACKAGE_FORMAT.md).
 - **Cleanup hooks:** resources registered through `lifecycle.onDispose()` are disposed in reverse order when a plugin stops.
 - **Local-only module policy:** plugin entry points are statically packaged ES modules; no remote script loading or `eval`.
 
-See [`PLUGIN_SDK.md`](./PLUGIN_SDK.md) and [`PLUGIN_API.md`](./PLUGIN_API.md).
+See [`PLUGIN_SDK.md`](PLUGIN_SDK.md) and [`PLUGIN_API.md`](PLUGIN_API.md).
 
 ## Plugin SDK quick example
 
@@ -217,4 +217,4 @@ node --experimental-default-type=module tests/site-integrations.smoke.mjs
 
 The repository runs a pull-request check for Manifest V3 metadata, local resource references, side-panel element bindings, bundled artwork, JavaScript syntax and the four existing smoke-test suites (Browser Automation API, Plugin Package Manager, Plugin Runtime and Site Integrations). A distributable ZIP is uploaded as a GitHub Actions artifact after successful validation.
 
-For real-browser interaction and visual checks, follow the Chrome QA checklist in `browser-plugins/ToolOrbitBrowserExtension/docs/`. Automated checks do not replace loading the unpacked extension in Chrome.
+For real-browser interaction and visual checks, follow the Chrome QA checklist in `modules/browser-extensions/ToolOrbitBrowserExtension/docs/`. Automated checks do not replace loading the unpacked extension in Chrome.

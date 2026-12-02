@@ -138,7 +138,7 @@ pub fn resolve_parameters(
 }
 
 fn directories(db: &Connection) -> Result<Vec<PathBuf>> {
-    let plugins = crate::tts::plugins_dir()?;
+    let (apps, legacy) = crate::tts::app_roots()?;
     let workspace: Option<String> = db
         .query_row(
             "SELECT value FROM catalog_settings WHERE key = 'root'",
@@ -147,7 +147,11 @@ fn directories(db: &Connection) -> Result<Vec<PathBuf>> {
         )
         .optional()
         .map_err(error)?;
-    Ok(scan_directories(&plugins, workspace.as_deref()))
+    let mut directories = scan_directories(&apps, None);
+    directories.extend(scan_directories(&legacy, workspace.as_deref()));
+    directories.sort();
+    directories.dedup();
+    Ok(directories)
 }
 
 fn scan_directories(plugins: &Path, workspace: Option<&str>) -> Vec<PathBuf> {
@@ -214,9 +218,24 @@ fn scanned_plugins(db: &Connection) -> Result<Vec<(PathBuf, Result<Plugin>)>> {
         .collect())
 }
 
+fn prefer_module_paths(entries: &mut Vec<(PathBuf, Result<Plugin>)>) -> Result<()> {
+    let (apps, legacy) = crate::tts::app_roots()?;
+    let apps = dunce::canonicalize(&apps).unwrap_or(apps);
+    let legacy = dunce::canonicalize(&legacy).unwrap_or(legacy);
+    let ids: std::collections::HashSet<_> = entries.iter()
+        .filter(|(path, _)| path.starts_with(&apps))
+        .filter_map(|(_, result)| result.as_ref().ok().map(|app| app.manifest.id.clone()))
+        .collect();
+    entries.retain(|(path, result)| {
+        !(path.starts_with(&legacy) && result.as_ref().is_ok_and(|app| ids.contains(&app.manifest.id)))
+    });
+    Ok(())
+}
+
 pub fn find_scanned(db: &Connection, id: &str) -> Result<Plugin> {
-    let mut matching = scanned_plugins(db)?
-        .into_iter()
+    let mut entries = scanned_plugins(db)?;
+    prefer_module_paths(&mut entries)?;
+    let mut matching = entries.into_iter()
         .filter_map(|(_, plugin)| plugin.ok())
         .filter(|plugin| plugin.manifest.id == id);
     let plugin = matching.next().ok_or("未找到已配置插件")?;
@@ -229,16 +248,16 @@ pub fn find_scanned(db: &Connection, id: &str) -> Result<Plugin> {
 pub fn scan(db: &Connection) -> Result<Value> {
     let mut rows = Vec::new();
     let mut counts = std::collections::HashMap::<String, usize>::new();
-    let entries = scanned_plugins(db)?;
+    let mut entries = scanned_plugins(db)?;
+    let discovered: std::collections::HashSet<_> = entries.iter()
+        .map(|(path, _)| path.clone())
+        .collect();
+    prefer_module_paths(&mut entries)?;
     for (_, plugin) in &entries {
         if let Ok(plugin) = plugin {
             *counts.entry(plugin.manifest.id.clone()).or_default() += 1;
         }
     }
-    let discovered = entries
-        .iter()
-        .map(|(path, _)| path.clone())
-        .collect::<std::collections::HashSet<_>>();
     for (path, result) in entries {
         let path = path.to_string_lossy();
         if path_id(db, &path)?.is_some() {
@@ -248,8 +267,8 @@ pub fn scan(db: &Connection) -> Result<Value> {
             Ok(plugin) => {
                 let id = &plugin.manifest.id;
                 let duplicate = counts[id] > 1 || db.query_row(
-                    "SELECT EXISTS(SELECT 1 FROM plugin_paths WHERE id = ?1)", [id], |row| row.get::<_, bool>(0)
-                ).map_err(error)?;
+                    "SELECT path FROM plugin_paths WHERE id = ?1", [id], |row| row.get::<_, String>(0)
+                ).optional().map_err(error)?.is_some_and(|registered| Path::new(&registered).is_dir());
                 if duplicate {
                     rows.push(json!({ "path": path, "name": plugin.manifest.name, "error": "插件 ID 重复", "registered": false }));
                 } else {

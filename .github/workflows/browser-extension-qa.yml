@@ -3,20 +3,20 @@ name: Browser Extension QA
 on:
   pull_request:
     paths:
-      - "browser-plugins/ToolOrbitBrowserExtension/extension/**"
-      - "browser-plugins/ToolOrbitBrowserExtension/scripts/**"
-      - "browser-plugins/ToolOrbitBrowserExtension/docs/**"
-      - "browser-plugins/ToolOrbitBrowserExtension/README.md"
+      - "modules/browser-extensions/ToolOrbitBrowserExtension/extension/**"
+      - "modules/browser-extensions/ToolOrbitBrowserExtension/scripts/**"
+      - "modules/browser-extensions/ToolOrbitBrowserExtension/docs/**"
+      - "modules/browser-extensions/ToolOrbitBrowserExtension/README.md"
       - ".github/workflows/browser-extension-qa.yml"
       - ".github/workflows/browser-extension-release.yml"
   push:
     branches:
       - main
     paths:
-      - "browser-plugins/ToolOrbitBrowserExtension/extension/**"
-      - "browser-plugins/ToolOrbitBrowserExtension/scripts/**"
-      - "browser-plugins/ToolOrbitBrowserExtension/docs/**"
-      - "browser-plugins/ToolOrbitBrowserExtension/README.md"
+      - "modules/browser-extensions/ToolOrbitBrowserExtension/extension/**"
+      - "modules/browser-extensions/ToolOrbitBrowserExtension/scripts/**"
+      - "modules/browser-extensions/ToolOrbitBrowserExtension/docs/**"
+      - "modules/browser-extensions/ToolOrbitBrowserExtension/README.md"
       - ".github/workflows/browser-extension-qa.yml"
       - ".github/workflows/browser-extension-release.yml"
 
@@ -37,12 +37,12 @@ jobs:
           node-version: 22
 
       - name: Validate manifest, UI references and bundled assets
-        run: node browser-plugins/ToolOrbitBrowserExtension/scripts/validate-extension.mjs
+        run: node modules/browser-extensions/ToolOrbitBrowserExtension/scripts/validate-extension.mjs
 
       - name: Check JavaScript syntax
         shell: bash
         run: |
-          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
+          extension_dir="modules/browser-extensions/ToolOrbitBrowserExtension/extension"
           count=0
           while IFS= read -r -d '' file; do
             echo "Checking $file"
@@ -55,7 +55,7 @@ jobs:
       - name: Run existing extension smoke tests
         shell: bash
         run: |
-          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
+          extension_dir="modules/browser-extensions/ToolOrbitBrowserExtension/extension"
           count=0
           for test_file in "$extension_dir"/tests/*.smoke.mjs; do
             test -f "$test_file"
@@ -69,7 +69,7 @@ jobs:
       - name: Build distributable ZIP
         shell: bash
         run: |
-          extension_dir="browser-plugins/ToolOrbitBrowserExtension/extension"
+          extension_dir="modules/browser-extensions/ToolOrbitBrowserExtension/extension"
           version="$(node -p "JSON.parse(require('node:fs').readFileSync('$extension_dir/manifest.json', 'utf8')).version")"
           archive="$GITHUB_WORKSPACE/ToolOrbit_Browser_Extension.zip"
           (cd "$extension_dir" && zip -qr "$archive" .)

@@ -312,7 +312,7 @@ impl Core {
         self.project
             .ancestors()
             .skip(1)
-            .find(|root| root.join("plugins").is_dir())
+            .find(|root| root.join("modules/apps").is_dir() || root.join("plugins").is_dir())
             .map(|root| root.join(".runtime").join("webview"))
             .unwrap_or_else(|| self.data.join("webview-desktop"))
     }

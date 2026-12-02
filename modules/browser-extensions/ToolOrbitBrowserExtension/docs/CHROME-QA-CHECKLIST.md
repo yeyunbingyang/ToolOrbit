@@ -6,7 +6,7 @@
 
 - Chrome 版本：116 或更新版本
 - 加载方式：打开 chrome://extensions，开启开发者模式并加载已解压的扩展程序
-- 加载目录：browser-plugins/ToolOrbitBrowserExtension/extension/
+- 加载目录：modules/browser-extensions/ToolOrbitBrowserExtension/extension/
 - 建议窗口：桌面宽屏 1205px / 1440px；侧栏分别调整至约 320px、360px、400px、430px、480px
 - 测试前：备份当前扩展目录与需要保留的插件包；不要先卸载原扩展
 

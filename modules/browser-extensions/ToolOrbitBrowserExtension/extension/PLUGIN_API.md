@@ -1,6 +1,6 @@
 # Plugin API — V1.6
 
-The canonical plugin development contract now lives in [`PLUGIN_SDK.md`](./PLUGIN_SDK.md).
+The canonical plugin development contract now lives in [`PLUGIN_SDK.md`](PLUGIN_SDK.md).
 
 The shared browser API is still exposed to legacy side-panel code as:
 

@@ -480,7 +480,7 @@ pnpm         -> pnpm-lock.yaml
 
 “系统环境尽量复刻 + 项目依赖由项目锁文件复现”是 V4 的目标。
 
-Windows 综合入口为 [`system-DevEnvironmentRestore.bat`](./system-DevEnvironmentRestore.bat)。独立操作位于 `script/`。
+Windows 综合入口为 [`system-DevEnvironmentRestore.bat`](system-DevEnvironmentRestore.bat)。独立操作位于 `script/`。
 
 ## ToolOrbit WebUI
 

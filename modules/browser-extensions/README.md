@@ -2,7 +2,7 @@
 
 ## ToolOrbit 浏览器扩展
 
-独立 Chrome 主扩展，在浏览器中显示为 ToolOrbit 浏览器扩展 V1.8.2。打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择 `browser-plugins/ToolOrbitBrowserExtension/extension/`。已加载该目录的用户可直接从工具栏打开侧栏。
+独立 Chrome 主扩展，在浏览器中显示为 ToolOrbit 浏览器扩展 V1.8.2。打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择 `modules/browser-extensions/ToolOrbitBrowserExtension/extension/`。已加载该目录的用户可直接从工具栏打开侧栏。
 
 V1.8 把项目原有的三组浏览器扩展并进主扩展的侧栏，工具栏不再需要安装多个扩展：
 

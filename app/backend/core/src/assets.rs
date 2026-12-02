@@ -441,7 +441,7 @@ pub fn find_plugin(db: &Connection, id: &str) -> Result<Plugin> {
         })
         .optional()
         .map_err(error)?;
-    let Some(path) = path else {
+    let Some(path) = path.filter(|path| Path::new(path).is_dir()) else {
         return config::find_scanned(db, id);
     };
     let stored: Option<String> = db

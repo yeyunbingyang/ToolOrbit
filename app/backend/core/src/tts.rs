@@ -142,14 +142,14 @@ pub fn by_id(id: &str) -> Option<&'static Builtin> {
     BUILTINS.iter().find(|item| item.id == id)
 }
 
-pub fn plugins_dir() -> Result<PathBuf> {
+pub(crate) fn app_roots() -> Result<(PathBuf, PathBuf)> {
     let exe = std::env::current_exe().map_err(error)?;
     let directory = exe.parent().ok_or("无法定位ToolOrbit目录")?;
-    Ok(directory
+    let root = directory
         .ancestors()
-        .find(|path| path.join("plugins").is_dir())
-        .unwrap_or(directory)
-        .join("plugins"))
+        .find(|path| path.join("modules/apps").is_dir() || path.join("plugins").is_dir())
+        .unwrap_or(directory);
+    Ok((root.join("modules/apps"), root.join("plugins")))
 }
 
 fn project_directory_in(plugins: &Path, folder: &str) -> PathBuf {
@@ -161,7 +161,13 @@ fn project_directory_in(plugins: &Path, folder: &str) -> PathBuf {
 }
 
 pub(crate) fn project_directory(folder: &str) -> Result<PathBuf> {
-    Ok(project_directory_in(&plugins_dir()?, folder))
+    let (apps, legacy) = app_roots()?;
+    let path = project_directory_in(&apps, folder);
+    if path.is_dir() {
+        return Ok(path);
+    }
+    let old_path = project_directory_in(&legacy, folder);
+    Ok(if old_path.is_dir() { old_path } else { path })
 }
 
 impl Builtin {
