@@ -25,7 +25,7 @@ export default defineConfig(({ mode, command }) => {
     clearScreen: false,
     optimizeDeps: { entries: ['index.html'] },
     server: {
-      watch: { ignored: ['**/src-tauri/target/**', '**/.runtime/**', '**/.dev/**', '**/plugins/**'] },
+      watch: { ignored: ['**/app/backend/target/**', '**/.runtime/**', '**/.dev/**', '**/plugins/**'] },
       proxy: webDev ? {
         '^/api/(command|catalog/import|plugin/config|bookmarks)$': {
           target: backendOrigin,

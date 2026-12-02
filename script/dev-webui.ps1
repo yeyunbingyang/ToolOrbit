@@ -19,7 +19,7 @@ try {
         throw '已有一次 WebUI 开发模式正在启动或运行。请回到原终端查看进度，或按 Ctrl+C 结束后再启动。'
     }
     if (-not (Test-ProjectStartupAvailable)) { exit 1 }
-    if (-not (Test-Path -LiteralPath (Join-Path $projectRoot 'node_modules/vite/bin/vite.js'))) {
+    if (-not (Test-Path -LiteralPath (Join-Path $frontendRoot 'node_modules/vite/bin/vite.js'))) {
         throw '请先选择 [3] 环境安装。'
     }
     $node = (Get-Command node.exe).Source
@@ -38,7 +38,7 @@ try {
         Write-Host "[开发] 编译缓存：$target"
         Write-Host '[开发] 正在增量编译独立 Rust 后端。'
         $buildTimer = [Diagnostics.Stopwatch]::StartNew()
-        & $cargo build --locked --manifest-path src-tauri/Cargo.toml -p toolorbit-core --bin toolorbit-dev-backend --target-dir $target | Out-Host
+        & $cargo build --locked --manifest-path app/backend/Cargo.toml -p toolorbit-core --bin toolorbit-dev-backend --target-dir $target | Out-Host
         Assert-PluginCommandSucceeded -ExitCode $LASTEXITCODE -Stage '开发后端编译'
         Write-Host ('[开发] 后端编译完成，耗时 {0:0.##} 秒。' -f $buildTimer.Elapsed.TotalSeconds)
     } finally { Pop-Location }
@@ -82,7 +82,7 @@ try {
         throw '开发后端启动失败，请查看上方日志。'
     }
     $env:TOOLORBIT_DEV_BACKEND_PORT = $Matches[2]
-    $frontend = Start-Process -FilePath $node -ArgumentList 'node_modules/vite/bin/vite.js --mode webui --host 127.0.0.1 --port 1422' -WorkingDirectory $projectRoot -NoNewWindow -PassThru
+    $frontend = Start-Process -FilePath $node -ArgumentList 'node_modules/vite/bin/vite.js --mode webui --host 127.0.0.1 --port 1422' -WorkingDirectory $frontendRoot -NoNewWindow -PassThru
     Write-Host '[开发] 请打开 Vite 输出的 Local 地址。按 Ctrl+C 结束。'
     while (-not $frontend.HasExited -and -not $backend.HasExited) { Start-Sleep -Milliseconds 200 }
     if ($frontend.HasExited) { exit $frontend.ExitCode }

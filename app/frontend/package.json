@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
     "dev:webui": "vite --mode webui --host 127.0.0.1 --port 1422",
     "build": "tsc --noEmit && vite build",
-    "tauri": "tauri"
+    "tauri": "node tauri.mjs"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.3.3",

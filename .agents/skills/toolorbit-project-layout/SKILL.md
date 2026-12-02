@@ -5,7 +5,7 @@ description: 为 ToolOrbit 插件和 myTools Windows 本机项目规划目录、
 
 # ToolOrbit项目目录规范
 
-先查看项目根目录、入口脚本、Manifest、构建配置和 Git 忽略规则。查清每个目录由谁读写、能否重建，以及是否承载用户数据。新建自研 ToolOrbit 插件使用根目录下的 `app/` 存放应用源码。现有插件在单独的目录迁移任务中采用新布局，平时维护沿用当前布局。ToolOrbit 宿主和独立 myTools 项目沿用各自的源码布局。
+先查看项目根目录、入口脚本、Manifest、构建配置和 Git 忽略规则。查清每个目录由谁读写、能否重建，以及是否承载用户数据。新建自研 ToolOrbit 插件使用根目录下的 `app/` 存放应用源码。现有插件在单独的目录迁移任务中采用新布局，平时维护沿用当前布局。ToolOrbit 宿主使用 `app/frontend/` 和 `app/backend/`。独立 myTools 项目沿用各自的源码布局。
 
 随附插件放在 `plugins/public/<项目名>/`，源码随主仓库提交。私有插件放在 `plugins/private/<项目名>/`，使用独立私有 Git 仓库。宿主扫描这两个位置，也兼容旧位置 `plugins/<项目名>/`。见[插件 Git 管理](../../../plugins/README.md#git-管理)。
 

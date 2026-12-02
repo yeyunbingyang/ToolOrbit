@@ -1,4 +1,5 @@
 ﻿$projectRoot = Split-Path -Parent $PSScriptRoot
+$frontendRoot = Join-Path $projectRoot 'app/frontend'
 
 function Get-ProjectStartupBlockers {
     $processes = @(Get-Process -Name toolorbit, baigong, toolorbit-dev-backend -ErrorAction SilentlyContinue)
@@ -62,9 +63,9 @@ function Test-ProjectEnvironment {
         else { Write-Host "[检查] $tool：$($command.Source)" }
     }
     if ($missing) { return 1 }
-    if (-not (Test-Path -LiteralPath (Join-Path $projectRoot 'package-lock.json') -PathType Leaf)) { Write-Host '[检查] 缺少 package-lock.json。'; return 1 }
-    if (-not (Test-Path -LiteralPath (Join-Path $projectRoot 'node_modules') -PathType Container)) { Write-Host '[检查] 前端依赖缺失，可通过 npm ci 安装。'; return 10 }
-    Push-Location $projectRoot
+    if (-not (Test-Path -LiteralPath (Join-Path $frontendRoot 'package-lock.json') -PathType Leaf)) { Write-Host '[检查] 缺少 package-lock.json。'; return 1 }
+    if (-not (Test-Path -LiteralPath (Join-Path $frontendRoot 'node_modules') -PathType Container)) { Write-Host '[检查] 前端依赖缺失，可通过 npm ci 安装。'; return 10 }
+    Push-Location $frontendRoot
     try {
         $previousErrorPreference = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
@@ -76,7 +77,7 @@ function Test-ProjectEnvironment {
 }
 
 function Install-ProjectEnvironment {
-    Push-Location $projectRoot
+    Push-Location $frontendRoot
     try {
         Write-Host '[安装] 按 package-lock.json 安装项目依赖。'
         & npm.cmd ci | Out-Host
@@ -109,13 +110,13 @@ function Start-ProjectApplication {
 }
 
 function Build-ProjectExe {
-    Push-Location $projectRoot
+    Push-Location $frontendRoot
     try {
         Write-Host '[构建] 执行 Tauri 发布版构建。'
         & npm.cmd run tauri build -- --no-bundle | Out-Host
         Assert-PluginCommandSucceeded -ExitCode $LASTEXITCODE -Stage 'EXE 构建'
-        $source = Join-Path $projectRoot 'src-tauri/target/release/toolorbit.exe'
-        $cli = Join-Path $projectRoot 'src-tauri/target/release/toolorbit-cli.exe'
+        $source = Join-Path $projectRoot 'app/backend/target/release/toolorbit.exe'
+        $cli = Join-Path $projectRoot 'app/backend/target/release/toolorbit-cli.exe'
         if (-not (Test-Path -LiteralPath $source -PathType Leaf) -or -not (Test-Path -LiteralPath $cli -PathType Leaf)) {
             throw '构建完成后未找到 ToolOrbit 或 CLI 的 EXE。'
         }

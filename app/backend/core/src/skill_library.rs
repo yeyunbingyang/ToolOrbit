@@ -205,7 +205,7 @@ fn plain_dir(path: &Path) -> bool {
 fn project_root() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     exe.ancestors()
-        .find(|root| root.join("src-tauri/tauri.conf.json").is_file())
+        .find(|root| root.join("app/backend/tauri.conf.json").is_file())
         .map(|root| root.join(".agents/skills"))
 }
 

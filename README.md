@@ -17,11 +17,12 @@
 开发环境需要 Node.js、Rust MSVC 工具链、Visual Studio C++ 生成工具和 WebView2 Runtime。在本目录运行：
 
 ```powershell
+cd app/frontend
 npm ci
 npm run tauri dev
 ```
 
-执行 `npm run tauri build` 生成 Windows 安装包。使用 `npm run tauri build -- --no-bundle` 可在 `src-tauri/target/release/` 生成独立 EXE。
+执行 `npm run tauri build` 生成 Windows 安装包。使用 `npm run tauri build -- --no-bundle` 可在 `app/backend/target/release/` 生成独立 EXE。
 综合菜单的「打包 EXE」在构建成功后将程序复制到 `.runtime/dist/` 并输出路径。
 
 ## 本机资源管理
@@ -47,7 +48,7 @@ ToolOrbit支持软件和文件夹登记、项目运行、日志、技能版本�
 发布目录中的 `toolorbit-cli.exe` 与 `toolorbit.exe` 放在一起。将此目录加入当前 PowerShell 的 PATH，即可从其他目录运行。
 
 ```powershell
-$env:Path = "$(Join-Path $PWD 'src-tauri\target\release');$env:Path"
+$env:Path = "$(Join-Path $PWD 'app\backend\target\release');$env:Path"
 toolorbit-cli --json doctor
 toolorbit-cli --json resources --query 编辑器
 toolorbit-cli --json status
@@ -68,3 +69,5 @@ WebUI 开发时选择综合菜单 [6]，待终端显示网页服务就绪后打�
 ## 浏览器插件
 
 `browser-PluginBoard` 是独立的 Chrome 主扩展，可在 Chrome 扩展管理页直接加载。扩展目录和手册见[浏览器插件专区](browser-plugins/README.md)。
+
+项目布局和根目录 Git 面板用法见 [项目结构整理](docs/项目结构整理.md)。

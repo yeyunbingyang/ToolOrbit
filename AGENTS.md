@@ -2,11 +2,11 @@
 
 ## 项目结构
 
-- `src/` 存放 React、TypeScript 与样式，桌面端和 WebUI 共用界面。入口为 `src/main.tsx`，背景效果在 `src/effects/`，静态资源在 `public/`。
-- `src-tauri/core/src/` 存放共用 Rust 核心。资源登记见 `catalog.rs`，进程管理见 `runner.rs`，本机网页服务见 `web.rs`。Tauri 和 CLI 入口在 `src-tauri/src/`，独立 WebUI 开发后端入口在 `src-tauri/core/src/bin/`。单元测试与模块同文件。
+- `app/frontend/src/` 存放 React、TypeScript 与样式，桌面端和 WebUI 共用界面。入口为 `app/frontend/src/main.tsx`，背景效果在同目录的 `effects/`，静态资源在 `app/frontend/public/`。
+- `app/backend/core/src/` 存放共用 Rust 核心。资源登记见 `catalog.rs`，进程管理见 `runner.rs`，本机网页服务见 `web.rs`。Tauri 和 CLI 入口在 `app/backend/src/`，独立 WebUI 开发后端入口在 `app/backend/core/src/bin/`。单元测试与模块同文件。
 - `plugins/` 保存插件源码和 Manifest 接入说明。根目录的 `ToolOrbit.bat` 打开综合菜单，启动、检查、安装和打包脚本统一放在 `script/`。需求和验收范围见[现行需求与路线图](docs/现行需求与路线图.md)。
 - 规划或整理插件目录、日志、调试产物及 EXE 输出时，使用[ToolOrbit项目目录规范 Skill](.agents/skills/toolorbit-project-layout/SKILL.md)。
-- 新建自研插件和正在实施目录迁移的自研插件在插件根目录下使用 `app/` 存放应用源码、静态资源源码、依赖清单、锁文件、构建配置和测试。存量插件在单独的迁移任务中采用该布局，ToolOrbit 宿主沿用 `src/` 和 `src-tauri/`。交付时按[应用目录交付验收](.agents/skills/toolorbit-project-layout/references/integration.md#应用目录交付验收)检查。
+- 新建自研插件和正在实施目录迁移的自研插件在插件根目录下使用 `app/` 存放应用源码、静态资源源码、依赖清单、锁文件、构建配置和测试。存量插件在单独的迁移任务中采用该布局，ToolOrbit 宿主使用 `app/frontend/` 与 `app/backend/`。交付时按[应用目录交付验收](.agents/skills/toolorbit-project-layout/references/integration.md#应用目录交付验收)检查。
 - `archive/` 保存从外部工具整理来的技能存档，按来源域分组，只做版本留档与溯源，不参与技能加载和构建。`.agents/skills/` 只放作用于本项目的技能。启用存档技能时复制到 `.agents/skills/` 或 `~/.workbuddy/skills/`，规则见[skills 存档](archive/README.md)。
 
 ## 插件 Git 管理
@@ -36,7 +36,7 @@ ToolOrbit 宿主的长期产品上下文见根目录 [PRODUCT.md](PRODUCT.md)，
 
 ## 构建与开发
 
-在仓库根目录使用 PowerShell。开发环境需要 Node.js、Rust MSVC 工具链、Visual Studio C++ 生成工具和 WebView2。
+在仓库根目录使用 PowerShell。前端与 Tauri 命令从 `app/frontend/` 运行。开发环境需要 Node.js、Rust MSVC 工具链、Visual Studio C++ 生成工具和 WebView2。
 
 | 命令 | 用途 |
 | --- | --- |
@@ -69,7 +69,7 @@ TSX 缩进 2 空格，React 组件用 `PascalCase`，函数和变量用 `camelCa
 
 ## 测试
 
-运行 `cargo test --manifest-path src-tauri/Cargo.toml --workspace --lib --bins`。Rust 测试放在 `#[cfg(test)]` 模块，测试名描述可观察行为，例如 `windows_arguments_preserve_quotes_and_final_backslashes`。改动共用界面或命令时，在 Windows 上走一遍相关桌面和 WebUI 流程。用临时数据目录验证写入及恢复操作。
+运行 `cargo test --manifest-path app/backend/Cargo.toml --workspace --lib --bins`。Rust 测试放在 `#[cfg(test)]` 模块，测试名描述可观察行为，例如 `windows_arguments_preserve_quotes_and_final_backslashes`。改动共用界面或命令时，在 Windows 上走一遍相关桌面和 WebUI 流程。用临时数据目录验证写入及恢复操作。
 
 ## 提交与拉取请求
 

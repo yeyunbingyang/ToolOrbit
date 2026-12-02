@@ -36,7 +36,7 @@ DesignForge（`design-yeyunby-designforge`）的 `AGENTS.md` 和 `PRODUCT.md` �
 
 ## 插件目录与日志
 
-新建自研插件和正在实施目录迁移的自研插件在根目录下使用 `app/` 存放应用源码、静态资源源码、依赖清单、锁文件、构建配置和测试。前后端分离时使用 `app/frontend/` 和 `app/backend/`。根目录保留 `manifest.json`、综合 BAT、卡片图标及插件文档入口，其他操作入口放在 `script/`。数据、日志和打包产物按插件根目录或宿主分配路径独立定位。存量插件在单独的迁移任务中采用该布局，ToolOrbit 宿主沿用 `src/` 和 `src-tauri/`。见[技术栈目录模板](../.agents/skills/toolorbit-project-layout/references/stack-layouts.md)。
+新建自研插件和正在实施目录迁移的自研插件在根目录下使用 `app/` 存放应用源码、静态资源源码、依赖清单、锁文件、构建配置和测试。前后端分离时使用 `app/frontend/` 和 `app/backend/`。根目录保留 `manifest.json`、综合 BAT、卡片图标及插件文档入口，其他操作入口放在 `script/`。数据、日志和打包产物按插件根目录或宿主分配路径独立定位。存量插件在单独的迁移任务中采用该布局，ToolOrbit 宿主使用 `app/frontend/` 和 `app/backend/`。见[技术栈目录模板](../.agents/skills/toolorbit-project-layout/references/stack-layouts.md)。
 
 新建和迁移自研插件交付时，检查源码归属及启动、构建脚本的实际工作目录，核对 Manifest、综合 BAT 和卡片图标仍从插件根目录定位。按[应用目录交付验收](../.agents/skills/toolorbit-project-layout/references/integration.md#应用目录交付验收)和适用的[源码目录迁移验收](../.agents/skills/toolorbit-project-layout/references/integration.md#源码目录迁移验收)记录结果。
 

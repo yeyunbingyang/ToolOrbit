@@ -1,6 +1,6 @@
 # 技术栈最小目录模板
 
-以下模板适用于新建自研 ToolOrbit 插件。先按技术栈选择应用结构，有 EXE 发布需求时叠加 Windows 打包规则。现有插件在单独迁移时采用这些模板。ToolOrbit 宿主和独立 myTools 项目沿用各自的源码布局。
+以下模板适用于新建自研 ToolOrbit 插件。先按技术栈选择应用结构，有 EXE 发布需求时叠加 Windows 打包规则。现有插件在单独迁移时采用这些模板。ToolOrbit 宿主使用 `app/frontend/` 和 `app/backend/`。独立 myTools 项目沿用各自的源码布局。
 
 ```text
 插件根目录/
